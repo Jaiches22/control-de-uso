@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Listas de categorías (apuestas, adultos)
+        run: node ../shared/build-categories.mjs static/categories
       - run: npm run build
       - name: Empaquetar
         run: cd dist && zip -r "../control-de-uso-extension-v$VERSION.zip" .
@@ -57,7 +59,7 @@ jobs:
           node-version: 22
       - name: Compilar la extensión (va dentro del instalador)
         working-directory: extension
-        run: npm ci && npm run build
+        run: npm ci && node ../shared/build-categories.mjs static/categories && npm run build
       - name: Compilar la app
         working-directory: desktop
         run: |
@@ -100,6 +102,8 @@ jobs:
       - name: Compilar el panel web
         working-directory: android/web
         run: npm ci && npm run build
+      - name: Listas de categorías (apuestas, adultos)
+        run: node shared/build-categories.mjs android/app/src/main/assets/categories
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin

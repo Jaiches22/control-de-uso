@@ -10,9 +10,9 @@ Este documento es la fuente de verdad. Si algo cambia, se actualiza aquí.
 |---|---|---|
 | PC | Windows | Navegador Brave (extensión) + apps de escritorio (app de bandeja) |
 | Portátil | Windows | Igual que el PC |
-| Móvil | Android (Samsung S23) | Apps (Instagram, YouTube oficiales, etc.) |
+| Móvil | Android (Samsung S23) | Apps (Instagram, YouTube oficiales, etc.) y webs abiertas en Brave (también Chrome) |
 
-El navegador del móvil no se cubre: no se usa.
+El navegador del móvil se cubre desde la versión 0.6.0: la app lee la barra de direcciones de Brave (y de Chrome) con el servicio de accesibilidad y aplica todos los límites de webs y las categorías. Lo leído no sale del móvil, salvo el dominio y el tiempo, como en la extensión del ordenador. Otros navegadores y los navegadores dentro de otras apps (por ejemplo, el de Instagram) no se cubren.
 
 ## 2. Funciones
 
@@ -25,10 +25,18 @@ El navegador del móvil no se cubre: no se usa.
 - **Logos y nombres:** la extensión sube el logo de cada web sacándolo de la caché de favicons del propio navegador (no se pide nada a las webs ni a terceros); la app de Windows, el icono del ejecutable; la de Android, el nombre e icono de la app. Se guardan en la tabla `app_meta` y se ven en todos los dispositivos.
 
 ### 2.2 Límites diarios compartidos
-- Un límite corresponde a **un servicio** (no a una categoría o grupo de servicios) y tiene un único contador diario compartido entre los tres dispositivos.
+- Un límite corresponde a **un servicio** o a **una categoría de webs** y tiene un único contador diario compartido entre los tres dispositivos. No hay categorías propias ni agrupaciones de servicios.
 - Cada límite puede tener varios identificadores: dominios web, procesos de Windows y paquetes Android. Ejemplo: "Instagram, 12 min/día" = `instagram.com` + `com.instagram.android`.
 - Al agotarse, se bloquea en todos los dispositivos hasta las 00:00 (Europe/Madrid).
 - El día se calcula siempre en el servidor con la zona Europe/Madrid.
+
+### 2.2 bis Categorías de webs
+- Dos categorías: **apuestas** (`special:cat_gambling`) y **adultos** (`special:cat_adult`). Se marcan con una casilla en el formulario de límites, como Shorts.
+- Listas públicas de Block List Project (licencia MIT): https://github.com/blocklistproject/Lists (`porn-nl.txt` y `gambling-nl.txt`). Se descargan al compilar cada versión (`shared/build-categories.mjs`) y van dentro de la extensión y del APK como hashes FNV-1a de 64 bits ordenados (`adult.bin`, `gambling.bin`). La comprobación es local: no se consulta a nadie qué webs visitas.
+- Un dominio pertenece a una categoría si él o cualquiera de sus dominios padre está en la lista.
+- **Privacidad:** de las webs de una categoría solo se registra la categoría, nunca el dominio (ni en el uso, ni en las estadísticas, ni en los logos).
+- Solo webs: navegador del ordenador (extensión) y Brave/Chrome del móvil.
+- Uso previsto: límite de 0 minutos (siempre bloqueado) con **+10 minutos una vez a la semana**.
 
 ### 2.3 YouTube Shorts
 - YouTube normal no se limita.
@@ -72,6 +80,7 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 
 ## 5. Extras
 
+- **+10 minutos semanales:** como el +5, pero 10 minutos una vez a la semana (lunes a domingo, Europe/Madrid) en total entre todos los límites y dispositivos; valen hasta las 00:00 del día en que se piden. Se activa por límite (casilla «Permitir +10 minutos una vez a la semana») y activarlo en un límite existente entra en vigor a las 00:00. No se ofrece durante el modo foco. Si un límite tiene a la vez +5 y +10, la pantalla de bloqueo ofrece primero el +5.
 - **+5 minutos:** solo aparece en la pantalla de bloqueo y solo en los límites marcados para ello en la configuración. Hay que mantener pulsado 5 s; después hay una cuenta atrás de 10 s cancelable. Una vez al día en total entre todos los dispositivos y todos los límites. Activar el +5 en un límite que ya existía entra en vigor a las 00:00 (regla anti-trampa). No se ofrece durante el modo foco.
 - **Sugerencia de bajar límites:** si la media de uso de un límite en los últimos 14 días completos está por debajo del 70 % del límite, se propone uno nuevo: la media más un 15 % de margen, redondeada al minuto. Aparece en la pantalla de Límites con «Bajar» y «No, gracias» (no vuelve a salir en 14 días). Solo para límites con al menos 14 días de vida.
 - **Modo foco:** bloquea los límites elegidos durante X minutos (1 a 720) en todos los dispositivos. No se puede cancelar ni acortar; sí ampliar o añadir límites.
@@ -157,7 +166,7 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 |---|---|
 | 2026-11-14 | Subir o borrar un límite entra en vigor a las 00:00; bajarlo, al momento. |
 | 2026-11-14 | Un límite = un servicio con varios identificadores; sin categorías. |
-| 2026-11-14 | No se cubre el navegador del móvil. |
+| 2026-11-14 | No se cubre el navegador del móvil (cambiado el 2026-11-28). |
 | 2026-11-14 | Pulsos de la extensión cada 30 s; login con email y contraseña. |
 | 2026-11-14 | App de Windows con Electron en lugar de C#/.NET: comparte código ya probado con la extensión, se puede probar automáticamente antes de publicar y trae actualización automática. A cambio ocupa más (instalador de unos 90 MB y más memoria). |
 | 2026-11-14 | Un límite no puede llevar youtube.com y Shorts a la vez: youtube.com ya incluye Shorts. |
@@ -168,3 +177,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-11-14 | Android sincroniza por consulta periódica en lugar de Realtime, para no mantener una conexión abierta gastando batería. |
 | 2026-11-14 | Margen de 10 minutos para corregir un límite recién creado. Un vídeo con sonido sigue contando aunque no se toque teclado ni ratón. |
 | 2026-11-14 | Proyecto de Supabase en París (eu-west-3), con RLS automático y sin exposición automática de tablas. |
+| 2026-11-28 | Categorías de webs (apuestas y adultos) con listas públicas, comprobadas en local y sin registrar el dominio. +10 minutos una vez a la semana. El navegador del móvil (Brave, y Chrome) pasa a cubrirse con todos los límites de webs. |

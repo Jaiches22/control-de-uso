@@ -123,6 +123,10 @@ object Engine {
         }
     }
 
+    fun grantWeeklyExtra(limitId: String, done: (Throwable?) -> Unit) {
+        call("grant_weekly_extra", JSONObject().put("p_limit_id", limitId).put("p_device", device ?: "?"), done)
+    }
+
     fun grantExtra(limitId: String, done: (Throwable?) -> Unit) {
         call("grant_extra", JSONObject().put("p_limit_id", limitId).put("p_device", device ?: "?"), done)
     }
@@ -133,7 +137,42 @@ object Engine {
     }
 
     /** pkg = null cuando la pantalla está apagada o bloqueada. */
-    fun tick(pkg: String?, shortsNow: Boolean) {
+    /** Listas de categorías (apuestas, adultos), cargadas desde los assets al arrancar. */
+    @Volatile var categorySets: Map<String, LongArray> = emptyMap()
+
+    fun loadCategories(ctx: Context) {
+        io.execute {
+            val sets = HashMap<String, LongArray>()
+            for ((id, file) in Categories.ALL) {
+                try {
+                    sets[id] = Categories.load(ctx.assets.open("categories/$file").use { it.readBytes() })
+                } catch (e: Exception) {
+                    // Sin lista: esa categoría no se detecta, el resto sigue funcionando.
+                }
+            }
+            categorySets = sets
+        }
+    }
+
+    /**
+     * Identificadores de la web abierta en el navegador del móvil, a partir de lo que muestra su barra de direcciones.
+     * Si la web es de una categoría, solo la categoría: su dominio no se registra en ningún sitio.
+     */
+    fun webKeys(urlText: String): List<Key>? {
+        val text = urlText.trim()
+        if (text.isEmpty() || text.contains(' ')) return null
+        val withScheme = if (text.contains("://")) text else "https://$text"
+        val uri = try { java.net.URI(withScheme) } catch (e: Exception) { return null }
+        if (uri.scheme != "http" && uri.scheme != "https") return null
+        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
+        if (!host.contains('.')) return null
+        Categories.classify(host, categorySets)?.let { return listOf(Key("special", it)) }
+        val keys = mutableListOf(Key("domain", host))
+        if ((host == "youtube.com" || host.endsWith(".youtube.com")) && (uri.path ?: "").startsWith("/shorts/")) keys.add(SHORTS)
+        return keys
+    }
+
+    fun tick(pkg: String?, shortsNow: Boolean, webUrl: String? = null) {
         if (!ready) return
         val dev = device
         foreground = pkg
@@ -143,11 +182,14 @@ object Engine {
         val today = madridDay(now)
         if (warnedDay != today) { warnedDay = today; warnedIds.clear(); clearedIds.clear() }
 
+        // En el navegador cuenta la web abierta (como en la extensión del ordenador), no la app del navegador.
+        val web = if (pkg != null && webUrl != null) webKeys(webUrl) else null
         val fgKeys: List<Key>? =
             if (pkg == null || pkg == ownPackage) null
+            else if (web != null) web + Key("android_package", pkg)
             else if (shorts) listOf(Key("android_package", pkg), SHORTS)
             else listOf(Key("android_package", pkg))
-        var keys = if (pkg != null && pkg in notCounted) null else fgKeys
+        var keys = if (pkg != null && pkg in notCounted) null else if (web != null) web else fgKeys
 
         // 1. Cerrar el intervalo abierto.
         cur?.let { c ->
@@ -178,7 +220,8 @@ object Engine {
             keys = null
             if (now - lastBlockAt > BLOCK_GAP_MS) {
                 lastBlockAt = now
-                // Si el límite solo coincide por Shorts, basta con salir de Shorts; si no, se sale de la app.
+                // Si el límite no es de la app en sí (Shorts o una web del navegador), basta con volver atrás;
+                // si no, se sale de la app.
                 val shortsOnly = !blocked.matches(listOf(Key("android_package", pkg ?: "")))
                 host?.block(blocked, shortsOnly, if (st.inFocus(blocked, now)) st.focusEndsAt else 0L)
             }

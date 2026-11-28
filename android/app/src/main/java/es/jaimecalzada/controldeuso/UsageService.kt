@@ -43,9 +43,15 @@ class UsageService : AccessibilityService(), Engine.Host {
         private const val EXTRA_HOLD_MS = 5_000L
         private const val EXTRA_COUNTDOWN_S = 10
         private const val EXTRA_IDLE = "Mantén pulsado 5 s para +5 minutos"
+        private const val EXTRA_IDLE_10 = "Mantén pulsado 5 s para +10 minutos"
         private const val MAX_NODES = 900
         // Identificadores de vista del reproductor de Shorts (YouTube los llama "reel" por dentro).
         private val SHORTS_PREFIXES = listOf("reel_recycler", "reel_player", "reel_watch")
+        // Barra de direcciones de los navegadores cubiertos (los dos usan la misma base, Chromium).
+        private val URL_BARS = mapOf(
+            "com.brave.browser" to "com.brave.browser:id/url_bar",
+            "com.android.chrome" to "com.android.chrome:id/url_bar",
+        )
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -53,6 +59,8 @@ class UsageService : AccessibilityService(), Engine.Host {
     private var transient: Set<String> = emptySet()
     private var overlay: View? = null
     private var overlayKey = ""
+    private var webPkg: String? = null
+    private var webUrl: String? = null
     private var lastUpdateCheck = 0L
     private var shortsBlocks = 0
     private var lastShortsBlockAt = 0L
@@ -79,6 +87,7 @@ class UsageService : AccessibilityService(), Engine.Host {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Engine.init(applicationContext)
+        Engine.loadCategories(applicationContext)
         instance = this
 
         // Paquetes que aparecen en primer plano sin ser "la app que estoy usando".
@@ -149,8 +158,27 @@ class UsageService : AccessibilityService(), Engine.Host {
         if (current == Engine.YOUTUBE && root != null && rootPkg == Engine.YOUTUBE) {
             shorts = try { scanYoutube(root) } catch (e: Exception) { false }
         }
-        Engine.tick(current, shorts)
+        Engine.tick(current, shorts, readUrlBar(current, root, rootPkg))
         checkForUpdate()
+    }
+
+    /**
+     * Lo que muestra la barra de direcciones del navegador (solo se usa aquí, en el móvil). Mientras se está
+     * escribiendo en ella, o si la barra se esconde al hacer scroll, se sigue usando la última web conocida.
+     */
+    private fun readUrlBar(pkg: String?, root: AccessibilityNodeInfo?, rootPkg: String?): String? {
+        val barId = URL_BARS[pkg] ?: run { webPkg = null; webUrl = null; return null }
+        if (webPkg != pkg) { webPkg = pkg; webUrl = null }
+        if (root != null && rootPkg == pkg) {
+            try {
+                val bar = root.findAccessibilityNodeInfosByViewId(barId).firstOrNull()
+                val text = bar?.text?.toString()?.trim()
+                if (bar != null && !bar.isFocused && !text.isNullOrEmpty()) webUrl = text
+            } catch (e: Exception) {
+                // Pantalla a medio cambiar: se reintenta en el siguiente segundo.
+            }
+        }
+        return webUrl
     }
 
     /** Una vez cada 12 horas mira si hay versión nueva y, si la hay, avisa con una notificación normal. */
@@ -196,9 +224,10 @@ class UsageService : AccessibilityService(), Engine.Host {
         if (focusUntil > 0) {
             showOverlay(limit, "${limit.name} está en modo foco", "Lo bloqueaste tú hasta las ${fmtClock(focusUntil)}.", extra = false)
         } else {
-            showOverlay(limit, "Se acabó ${limit.name} por hoy",
-                "Has gastado tu tiempo de hoy (${fmtDuration(limit.dailySeconds)}) entre todos tus dispositivos.\nSe reinicia a las 00:00.",
-                extra = limit.extraAvailable)
+            val title = if (limit.dailySeconds == 0) "${limit.name}: bloqueado" else "Se acabó ${limit.name} por hoy"
+            val detail = if (limit.dailySeconds == 0) "Este límite no tiene tiempo diario: está siempre bloqueado."
+                else "Has gastado tu tiempo de hoy (${fmtDuration(limit.dailySeconds)}) entre todos tus dispositivos.\nSe reinicia a las 00:00."
+            showOverlay(limit, title, detail, extra = limit.extraAvailable, weekly = !limit.extraAvailable && limit.weeklyExtraAvailable)
         }
         val now = System.currentTimeMillis()
         if (shortsOnly) {
@@ -256,9 +285,9 @@ class UsageService : AccessibilityService(), Engine.Host {
         }
     }
 
-    private fun showOverlay(limit: Limit, title: String, detail: String, extra: Boolean) {
+    private fun showOverlay(limit: Limit, title: String, detail: String, extra: Boolean, weekly: Boolean = false) {
         // Si ya se está mostrando este mismo aviso, no se rehace (se perdería una pulsación larga en curso).
-        val key = "${limit.id}|$title|$extra"
+        val key = "${limit.id}|$title|$extra|$weekly"
         if (overlay != null && overlayKey == key) return
         removeOverlay()
         val light = Color.parseColor("#F3F4F6")
@@ -270,10 +299,10 @@ class UsageService : AccessibilityService(), Engine.Host {
             addView(label(title, 28f, light, bold = true))
             addView(label(detail, 17f, light))
         }
-        if (extra) {
-            val note = label("Solo una vez al día entre todos tus dispositivos.", 14f, muted)
-            val hold = button(EXTRA_IDLE)
-            wireExtraButton(hold, note, limit.id)
+        if (extra || weekly) {
+            val note = label(if (weekly) "Solo una vez a la semana entre todos tus dispositivos. Valen hasta las 00:00." else "Solo una vez al día entre todos tus dispositivos.", 14f, muted)
+            val hold = button(if (weekly) EXTRA_IDLE_10 else EXTRA_IDLE)
+            wireExtraButton(hold, note, limit.id, weekly)
             val close = button("Cerrar")
             close.setOnClickListener { removeOverlay() }
             box.addView(hold)
@@ -291,7 +320,7 @@ class UsageService : AccessibilityService(), Engine.Host {
             overlay = box
             overlayKey = key
             // Sin botón de +5 el aviso dura un momento; con él, espera a que decidas (como mucho un minuto).
-            handler.postDelayed({ if (overlay === box) removeOverlay() }, if (extra) OVERLAY_EXTRA_MS else OVERLAY_MS)
+            handler.postDelayed({ if (overlay === box) removeOverlay() }, if (extra || weekly) OVERLAY_EXTRA_MS else OVERLAY_MS)
         } catch (e: Exception) {
             overlay = null
         }
@@ -299,7 +328,9 @@ class UsageService : AccessibilityService(), Engine.Host {
 
     /** +5 minutos: mantener pulsado 5 s y después una cuenta atrás de 10 s que se cancela tocando. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun wireExtraButton(btn: Button, note: TextView, limitId: String) {
+    private fun wireExtraButton(btn: Button, note: TextView, limitId: String, weekly: Boolean) {
+        val idle = if (weekly) EXTRA_IDLE_10 else EXTRA_IDLE
+        val minutes = if (weekly) 10 else 5
         var phase = 0 // 0 = en reposo, 1 = pulsando, 2 = cuenta atrás, 3 = concediendo
         var startedAt = 0L
         var left = 0
@@ -310,24 +341,26 @@ class UsageService : AccessibilityService(), Engine.Host {
             handler.removeCallbacks(countStep)
             phase = 0
             btn.isEnabled = true
-            btn.text = EXTRA_IDLE
+            btn.text = idle
         }
         countStep = Runnable {
             left -= 1
             if (left > 0) {
-                btn.text = "+5 minutos en $left s · toca para cancelar"
+                btn.text = "+$minutes minutos en $left s · toca para cancelar"
                 handler.postDelayed(countStep, 1000)
             } else {
                 phase = 3
                 btn.isEnabled = false
                 btn.text = "Concediendo…"
-                Engine.grantExtra(limitId) { error ->
+                val grant: (String, (Throwable?) -> Unit) -> Unit = if (weekly) Engine::grantWeeklyExtra else Engine::grantExtra
+                grant(limitId) { error ->
                     if (error == null) {
                         removeOverlay()
                     } else {
                         note.text = when (error.message) {
                             "extra_already_used" -> "El +5 de hoy ya está gastado."
-                            "extra_not_allowed" -> "Este límite no permite el +5 ahora mismo."
+                            "weekly_extra_already_used" -> "El +10 de esta semana ya está gastado."
+                            "extra_not_allowed" -> "Este límite no permite el extra ahora mismo."
                             else -> "No se pudo conceder: ${error.message}"
                         }
                         reset()
@@ -343,7 +376,7 @@ class UsageService : AccessibilityService(), Engine.Host {
             } else {
                 phase = 2
                 left = EXTRA_COUNTDOWN_S
-                btn.text = "+5 minutos en $left s · toca para cancelar"
+                btn.text = "+$minutes minutos en $left s · toca para cancelar"
                 handler.postDelayed(countStep, 1000)
             }
         }

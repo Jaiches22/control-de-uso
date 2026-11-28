@@ -35,6 +35,7 @@ class MainActivity : Activity() {
         "invalid_daily_seconds" to "Los minutos tienen que estar entre 0 y 1440.",
         "Invalid login credentials" to "Email o contraseña incorrectos.",
         "extra_already_used" to "El +5 de hoy ya está gastado.",
+        "weekly_extra_already_used" to "El +10 de esta semana ya está gastado.",
         "extra_not_allowed" to "Este límite no permite el +5 ahora mismo.",
         "focus_without_limits" to "Marca al menos un límite para el modo foco.",
         "invalid_minutes" to "El foco dura entre 1 y 720 minutos.",
@@ -143,10 +144,12 @@ class MainActivity : Activity() {
                 .put("p_name", msg.getString("name"))
                 .put("p_daily_seconds", msg.getInt("dailySeconds"))
                 .put("p_allow_extra", msg.optBoolean("allowExtra"))
+                .put("p_allow_weekly_extra", if (msg.has("allowWeeklyExtra")) msg.optBoolean("allowWeeklyExtra") else JSONObject.NULL)
                 .put("p_targets", msg.getJSONArray("targets")))
             "deleteLimit" -> config(id, "delete_limit", JSONObject().put("p_id", msg.getString("id")))
             "cancelPending" -> config(id, "cancel_pending", JSONObject().put("p_id", msg.getString("id")))
             "snoozeSuggestion" -> config(id, "snooze_suggestion", JSONObject().put("p_id", msg.getString("id")))
+            "grantWeeklyExtra" -> config(id, "grant_weekly_extra", JSONObject().put("p_limit_id", msg.getString("id")).put("p_device", Engine.device ?: "?"))
             "grantExtra" -> config(id, "grant_extra", JSONObject().put("p_limit_id", msg.getString("id")).put("p_device", Engine.device ?: "?"))
             "startFocus" -> config(id, "start_focus", JSONObject().put("p_limit_ids", msg.getJSONArray("ids")).put("p_minutes", msg.getInt("minutes")))
             "exportCsv" -> Engine.background({ JSONObject("{\"v\":" + Engine.api.rpc("export_usage_csv", JSONObject()) + "}").getString("v") }) { r ->

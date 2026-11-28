@@ -20,6 +20,8 @@ jobs:
       - name: Compilar el panel web
         working-directory: android/web
         run: npm ci && npm run build
+      - name: Listas de categorías (apuestas, adultos)
+        run: node shared/build-categories.mjs android/app/src/main/assets/categories
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin

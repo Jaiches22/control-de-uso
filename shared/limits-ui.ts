@@ -1,5 +1,6 @@
 // Lista y formulario de límites. Lo comparten la extensión y la app de Windows: mismo HTML (mismos id),
 // distinta forma de hablar con el motor (mensajes de extensión o IPC de Electron).
+import { CATEGORIES, CATEGORY_IDS } from './categories.ts';
 import { fmtClock, fmtDuration, inFocus, normalizeDomain, SHORTS, type Key, type Limit, type State } from './core.ts';
 
 export interface LimitsStatus { state: State | null; remaining: Record<string, number> }
@@ -107,6 +108,7 @@ export function normalizePackage(input: string): string | null {
 
 export function describeTarget(t: Key & { label?: string | null }): string {
   if (isShorts(t)) return 'YouTube Shorts';
+  if (t.kind === 'special' && t.value in CATEGORIES) return CATEGORIES[t.value as keyof typeof CATEGORIES].label;
   if (t.kind === 'android_package') return `app Android ${t.label || t.value}`;
   if (t.kind === 'win_process') return `app Windows ${t.label || t.value}`;
   return t.value;
@@ -150,6 +152,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       const focused = st.state ? inFocus(l, st.state) : false;
       if (focused) notes.push(`En modo foco hasta las ${fmtClock(st.state!.focus!.ends_at)}.`);
       if (l.allow_extra && l.extra_from) notes.push('El +5 estará disponible a partir de las 00:00.');
+      if (l.allow_weekly_extra && l.weekly_extra_from) notes.push('El +10 semanal estará disponible a partir de las 00:00.');
       const card = el('div', { className: 'card' }, [
         el('div', { className: 'row' }, [
           el('strong', { textContent: l.name }),
@@ -163,7 +166,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       if (suggested && suggested < l.daily_seconds) {
         const lower = el('button', { type: 'button', className: 'primary', textContent: `Bajar a ${fmtDuration(suggested)}` });
         lower.addEventListener('click', () => void act({
-          type: 'upsertLimit', id: l.id, name: l.name, dailySeconds: suggested, allowExtra: l.allow_extra,
+          type: 'upsertLimit', id: l.id, name: l.name, dailySeconds: suggested, allowExtra: l.allow_extra, allowWeeklyExtra: l.allow_weekly_extra ?? false,
           targets: l.targets.filter((t) => !t.remove_on).map((t) => ({ kind: t.kind, value: t.value })),
         }));
         const no = el('button', { type: 'button', textContent: 'No, gracias' });
@@ -236,6 +239,12 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
     need<HTMLInputElement>('domains').value = values('domain').join(', ');
     need<HTMLInputElement>('shorts').checked = active.some(isShorts);
     need<HTMLInputElement>('extra').checked = l?.allow_extra ?? false;
+    const weekly = byId<HTMLInputElement>('weeklyExtra');
+    if (weekly) weekly.checked = l?.allow_weekly_extra ?? false;
+    for (const id of CATEGORY_IDS) {
+      const cb = byId<HTMLInputElement>(id);
+      if (cb) cb.checked = active.some((t) => t.kind === 'special' && t.value === id);
+    }
     if (appsInput && appKind) appsInput.value = values(appKind).join(', ');
     const kept = appsInput && otherAppKind ? values(otherAppKind) : [...values('android_package'), ...values('win_process')];
     need('otherTargets').textContent = kept.length ? `También incluye apps (se conservan): ${kept.join(', ')}` : '';
@@ -273,6 +282,9 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       return showError('Has puesto la app de YouTube y además Shorts: así se limita YouTube entero. Para limitar solo Shorts, quita la app de YouTube.');
     }
     if (shorts) add(SHORTS);
+    for (const id of CATEGORY_IDS) {
+      if (byId<HTMLInputElement>(id)?.checked) add({ kind: 'special', value: id });
+    }
     if (appsInput && appKind) {
       for (const raw of split(appsInput.value)) {
         const p = appKind === 'win_process' ? normalizeProcess(raw) : normalizePackage(raw);
@@ -307,6 +319,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       name: need<HTMLInputElement>('name').value.trim(),
       dailySeconds: seconds,
       allowExtra: need<HTMLInputElement>('extra').checked,
+      allowWeeklyExtra: byId<HTMLInputElement>('weeklyExtra')?.checked ?? editing?.allow_weekly_extra ?? false,
       targets,
     });
     if (ok) startEdit(null);

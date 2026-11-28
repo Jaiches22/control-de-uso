@@ -15,6 +15,10 @@ export interface Limit {
   in_grace?: boolean;
   /** El +5 se puede pedir ahora mismo (permitido en este límite y aún no gastado hoy). */
   extra_available?: boolean;
+  /** +10 minutos una vez por semana (pensado para las categorías). */
+  allow_weekly_extra?: boolean;
+  weekly_extra_available?: boolean;
+  weekly_extra_from?: string | null;
   extra_from?: string | null;
   /** Propuesta de límite más bajo, si la media de 2 semanas queda claramente por debajo. */
   suggested_daily_seconds?: number | null;
@@ -46,13 +50,19 @@ export function normalizeDomain(input: string): string | null {
   return s;
 }
 
-/** Identificadores de una URL: el dominio y, si es un Short de YouTube, también el identificador de Shorts. */
-export function keysFor(url: string): Key[] | null {
+/**
+ * Identificadores de una URL: el dominio y, si es un Short de YouTube, también el identificador de Shorts.
+ * Si el dominio está en una categoría (apuestas, adultos), solo se devuelve la categoría: por privacidad,
+ * el dominio concreto de esas webs no se registra en ningún sitio.
+ */
+export function keysFor(url: string, classify?: (host: string) => string | null): Key[] | null {
   let u: URL;
   try { u = new URL(url); } catch { return null; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   if (!host) return null;
+  const category = classify?.(host);
+  if (category) return [{ kind: 'special', value: category }];
   const keys: Key[] = [{ kind: 'domain', value: host }];
   if ((host === 'youtube.com' || host.endsWith('.youtube.com')) && u.pathname.startsWith('/shorts/')) {
     keys.push(SHORTS);

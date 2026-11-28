@@ -5,6 +5,8 @@ import {
   type Key, type Limit, type Pending, type State,
 } from '../../shared/core.ts';
 
+import { CATEGORIES, HashSet64, makeClassifier, type CategoryId, type Classifier } from '../../shared/categories.ts';
+
 declare const __SUPABASE_URL__: string;
 declare const __SUPABASE_KEY__: string;
 
@@ -59,6 +61,36 @@ async function hasSession(): Promise<boolean> {
 
 function blockedUrl(limit: Limit, url: string): string {
   return chrome.runtime.getURL(`blocked.html?l=${encodeURIComponent(limit.id)}&u=${encodeURIComponent(url)}`);
+}
+
+// ------------------------------------------------------------------ categorías (apuestas, adultos)
+
+// Las listas vienen dentro de la extensión (carpeta categories/) y se consultan aquí mismo: no se pregunta a
+// nadie qué webs visitas. Se cargan una vez por arranque del service worker.
+let classifierLoading: Promise<Classifier> | null = null;
+const classifyCache = new Map<string, string | null>();
+
+function loadClassifier(): Promise<Classifier> {
+  classifierLoading ??= (async () => {
+    const sets: Partial<Record<CategoryId, HashSet64>> = {};
+    for (const [id, c] of Object.entries(CATEGORIES) as [CategoryId, { file: string }][]) {
+      try {
+        const res = await fetch(chrome.runtime.getURL(`categories/${c.file}`));
+        if (res.ok) sets[id] = new HashSet64(await res.arrayBuffer());
+      } catch {
+        // Sin lista para esta categoría: no se puede detectar, pero el resto sigue funcionando.
+      }
+    }
+    const base = makeClassifier(sets);
+    return (host: string) => {
+      if (!classifyCache.has(host)) {
+        if (classifyCache.size > 500) classifyCache.clear();
+        classifyCache.set(host, base(host));
+      }
+      return classifyCache.get(host) as CategoryId | null;
+    };
+  })();
+  return classifierLoading;
 }
 
 // ------------------------------------------------------------------ Realtime
@@ -154,7 +186,8 @@ async function tickInner(opts: TickOptions): Promise<void> {
 
   // 3. Mirar la pestaña activa y aplicar los límites.
   const active = await getActive();
-  let keys = active ? keysFor(active.url) : null;
+  const classify = await loadClassifier();
+  let keys = active ? keysFor(active.url, classify) : null;
   let nextWake = Infinity;
   if (active && keys && state) {
     const matching = state.limits.filter((l) => limitMatches(l, keys!));
@@ -175,7 +208,7 @@ async function tickInner(opts: TickOptions): Promise<void> {
     }
     if (exhausted) {
       chrome.notifications.clear(`aviso-${exhausted.id}-${today}`);
-      await blockTabs(exhausted);
+      await blockTabs(exhausted, classify);
       keys = null;
       // Avisar ya al servidor para que el resto de dispositivos bloqueen también.
       if (Object.keys(pending).length > 0) setTimeout(() => void tick({ flush: true }), 0);
@@ -202,11 +235,11 @@ async function tickInner(opts: TickOptions): Promise<void> {
 }
 
 /** Redirige a la página de aviso todas las pestañas abiertas del límite agotado. */
-async function blockTabs(limit: Limit): Promise<void> {
+async function blockTabs(limit: Limit, classify: Classifier): Promise<void> {
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
     if (tab.id === undefined || !tab.url) continue;
-    const keys = keysFor(tab.url);
+    const keys = keysFor(tab.url, classify);
     if (!keys || !limitMatches(limit, keys)) continue;
     await chrome.tabs.update(tab.id, { url: blockedUrl(limit, tab.url) }).catch(() => undefined);
   }
@@ -220,9 +253,10 @@ const ICONS_DONE = 'iconsDone';
 const iconQueue = new Map<string, string>(); // dominio -> URL de una página suya
 let iconBusy = false;
 
-function queueIcon(url: string): void {
-  const keys = keysFor(url);
-  if (!keys) return;
+async function queueIcon(url: string): Promise<void> {
+  const keys = keysFor(url, await loadClassifier());
+  // Las webs de una categoría no tienen logo propio: no se registra su dominio en ningún sitio.
+  if (!keys || keys[0].kind !== 'domain') return;
   iconQueue.set(keys[0].value, url);
 }
 
@@ -268,7 +302,7 @@ chrome.tabs.onActivated.addListener(() => void tick());
 chrome.tabs.onUpdated.addListener((_id, info, tab) => {
   if (info.url !== undefined || info.audible !== undefined) void tick();
   // Cuando la página termina de cargar ya tiene su logo en la caché del navegador.
-  if (info.status === 'complete' && tab.url && !INCOGNITO) queueIcon(tab.url);
+  if (info.status === 'complete' && tab.url && !INCOGNITO) void queueIcon(tab.url);
 });
 chrome.windows.onFocusChanged.addListener(() => void tick());
 chrome.idle.onStateChanged.addListener(() => void tick());
@@ -318,6 +352,7 @@ void setup();
 const ERRORS: Record<string, string> = {
   target_in_use: 'Esa web ya está en otro límite.',
   extra_already_used: 'El +5 de hoy ya está gastado.',
+  weekly_extra_already_used: 'El +10 de esta semana ya está gastado.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
   focus_without_limits: 'Marca al menos un límite para el modo foco.',
   invalid_minutes: 'El foco dura entre 1 y 720 minutos.',
@@ -357,11 +392,12 @@ type Msg =
   | { type: 'status' }
   | { type: 'refresh' }
   | { type: 'login'; email: string; password: string; device: string }
-  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; targets: Key[] }
+  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; allowWeeklyExtra?: boolean; targets: Key[] }
   | { type: 'deleteLimit'; id: string }
   | { type: 'cancelPending'; id: string }
   | { type: 'snoozeSuggestion'; id: string }
   | { type: 'grantExtra'; id: string }
+  | { type: 'grantWeeklyExtra'; id: string }
   | { type: 'startFocus'; ids: string[]; minutes: number };
 
 async function handle(msg: Msg) {
@@ -384,7 +420,7 @@ async function handle(msg: Msg) {
     case 'upsertLimit':
       await saveState(await rpc('upsert_limit', {
         p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds,
-        p_allow_extra: msg.allowExtra, p_targets: msg.targets,
+        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_allow_weekly_extra: msg.allowWeeklyExtra ?? null,
       }));
       return status();
     case 'deleteLimit':
@@ -399,6 +435,11 @@ async function handle(msg: Msg) {
     case 'grantExtra': {
       const { [K.device]: device } = await chrome.storage.local.get(K.device);
       await saveState(await rpc('grant_extra', { p_limit_id: msg.id, p_device: device ?? '?' }));
+      return status();
+    }
+    case 'grantWeeklyExtra': {
+      const { [K.device]: device } = await chrome.storage.local.get(K.device);
+      await saveState(await rpc('grant_weekly_extra', { p_limit_id: msg.id, p_device: device ?? '?' }));
       return status();
     }
     case 'startFocus':

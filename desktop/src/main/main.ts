@@ -130,6 +130,7 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
 const ERRORS: Record<string, string> = {
   target_in_use: 'Esa web o app ya está en otro límite.',
   extra_already_used: 'El +5 de hoy ya está gastado.',
+  weekly_extra_already_used: 'El +10 de esta semana ya está gastado.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
   focus_without_limits: 'Marca al menos un límite para el modo foco.',
   invalid_minutes: 'El foco dura entre 1 y 720 minutos.',
@@ -199,6 +200,7 @@ function registerIpc(sb: SupabaseClient): void {
       case 'upsertLimit':
         await engine.call('upsert_limit', {
           p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds, p_allow_extra: msg.allowExtra, p_targets: msg.targets,
+          p_allow_weekly_extra: msg.allowWeeklyExtra ?? null,
         });
         return status(sb);
       case 'deleteLimit': await engine.call('delete_limit', { p_id: msg.id }); return status(sb);

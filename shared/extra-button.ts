@@ -3,15 +3,27 @@
 const HOLD_MS = 5000;
 const COUNTDOWN_S = 10;
 
-export function mountExtraButton(box: HTMLElement, grant: () => Promise<void>): void {
+export interface ExtraTexts { idle: string; note: string; countdown: (s: number) => string }
+export const EXTRA_5: ExtraTexts = {
+  idle: 'Mantén pulsado 5 s para +5 minutos',
+  note: 'Solo una vez al día entre todos tus dispositivos.',
+  countdown: (s) => `+5 minutos en ${s} s · toca para cancelar`,
+};
+export const EXTRA_10_WEEK: ExtraTexts = {
+  idle: 'Mantén pulsado 5 s para +10 minutos',
+  note: 'Solo una vez a la semana entre todos tus dispositivos. Valen hasta las 00:00.',
+  countdown: (s) => `+10 minutos en ${s} s · toca para cancelar`,
+};
+
+export function mountExtraButton(box: HTMLElement, grant: () => Promise<void>, texts: ExtraTexts = EXTRA_5): void {
   box.replaceChildren();
   const btn = document.createElement('button');
   const note = document.createElement('p');
   note.className = 'muted';
-  const idle = 'Mantén pulsado 5 s para +5 minutos';
+  const idle = texts.idle;
   btn.textContent = idle;
   btn.className = 'extra';
-  note.textContent = 'Solo una vez al día entre todos tus dispositivos.';
+  note.textContent = texts.note;
   box.append(btn, note);
 
   let holdTimer: ReturnType<typeof setInterval> | undefined;
@@ -29,7 +41,7 @@ export function mountExtraButton(box: HTMLElement, grant: () => Promise<void>): 
   const startCountdown = () => {
     phase = 'counting';
     let left = COUNTDOWN_S;
-    const show = () => { btn.textContent = `+5 minutos en ${left} s · toca para cancelar`; };
+    const show = () => { btn.textContent = texts.countdown(left); };
     show();
     countTimer = setInterval(async () => {
       left -= 1;

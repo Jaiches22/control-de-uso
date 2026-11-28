@@ -11,6 +11,7 @@ let limits = [];
 let seq = 0;
 let focus = null;
 let extraGrants = 0;
+let weeklyGrants = 0;
 
 const matches = (t, k) => t.kind === k.kind && (t.value === k.value || (t.kind === 'domain' && k.value.endsWith('.' + t.value)));
 const state = () => ({
@@ -38,9 +39,15 @@ const rpc = {
     focus = { ends_at: new Date(Date.now() + p_minutes * 60000).toISOString(), limit_ids: p_limit_ids };
     return state();
   },
-  upsert_limit: ({ p_name, p_daily_seconds, p_allow_extra, p_targets }) => {
+  grant_weekly_extra: ({ p_limit_id }) => {
+    const l = limits.find((x) => x.id === p_limit_id);
+    l.daily_seconds += 600; l.weekly_extra_available = false; weeklyGrants++;
+    return state();
+  },
+  upsert_limit: ({ p_name, p_daily_seconds, p_allow_extra, p_targets, p_allow_weekly_extra }) => {
     limits.push({
       id: `l${++seq}`, name: p_name, daily_seconds: p_daily_seconds, used_seconds: 0, allow_extra: p_allow_extra, extra_available: p_allow_extra,
+      allow_weekly_extra: !!p_allow_weekly_extra, weekly_extra_available: !!p_allow_weekly_extra,
       pending_daily_seconds: null, pending_delete: false, pending_effective: null,
       targets: p_targets.map((t) => ({ ...t, remove_on: null })),
     });
@@ -176,6 +183,30 @@ try {
   await site.bringToFront();
   console.log('ok  modo foco');
 
+  // 3d. Categoría «adultos» siempre bloqueada (0 min) con +10 semanal; el dominio nunca se envía.
+  const ra = await options.evaluate((m) => chrome.runtime.sendMessage(m), { type: 'upsertLimit', id: null, name: 'Adultos', dailySeconds: 0, allowExtra: false, allowWeeklyExtra: true, targets: [{ kind: 'special', value: 'cat_adult' }] });
+  assert.ok(ra.ok, JSON.stringify(ra));
+  const adult = await browser.newPage();
+  await adult.goto(`http://adulto.prueba.test:${PORT}/x`).catch(() => undefined);
+  await adult.bringToFront();
+  await adult.waitForFunction(() => location.pathname === '/blocked.html', { timeout: 8000 });
+  await adult.waitForFunction(() => document.querySelector('#title').textContent.includes('Adultos: bloqueado'));
+  await adult.waitForFunction(() => document.querySelector('button.extra')?.textContent.includes('+10'));
+  const box10 = await (await adult.$('button.extra')).boundingBox();
+  await adult.mouse.move(box10.x + box10.width / 2, box10.y + box10.height / 2);
+  await adult.mouse.down(); await sleep(5400); await adult.mouse.up();
+  await adult.waitForFunction(() => location.protocol === 'http:', { timeout: 15000 });
+  assert.equal(weeklyGrants, 1);
+  await sleep(2500);
+  assert.ok(adult.url().includes('adulto.prueba.test'), adult.url());
+  await options.evaluate(() => chrome.runtime.sendMessage({ type: 'refresh' }));
+  const sent = calls.filter((c) => c.name === 'add_usage').flatMap((c) => c.args.p_entries);
+  assert.ok(sent.some((e) => e.kind === 'special' && e.value === 'cat_adult'), 'falta el uso de la categoría');
+  assert.ok(!JSON.stringify(calls).includes('adulto.prueba.test'), 'se ha enviado el dominio de una web de adultos');
+  await adult.close();
+  await site.bringToFront();
+  console.log('ok  categoría adultos: bloqueo, +10 semanal y sin enviar el dominio');
+
   // 4. Volver a entrar: bloqueo inmediato.
   await site.goto(`http://sub.prueba.test:${PORT}/otra`).catch(() => undefined);
   await site.waitForFunction(() => location.pathname === '/blocked.html', { timeout: 5000 });
@@ -189,7 +220,7 @@ try {
   assert.ok(yt.url().includes('/watch'), yt.url());
   await yt.goto(`http://www.youtube.com:${PORT}/shorts/abc`).catch(() => undefined);
   await yt.waitForFunction(() => location.pathname === '/blocked.html', { timeout: 5000 });
-  await yt.waitForFunction(() => document.querySelector('#title').textContent.includes('Se acabó Shorts'));
+  await yt.waitForFunction(() => document.querySelector('#title').textContent.includes('Shorts'));
   console.log('ok  Shorts bloqueado, YouTube normal no');
 
   // 6. Navegación interna (pushState) hacia Shorts.

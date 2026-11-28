@@ -1,5 +1,5 @@
 import { fmtClock, fmtDuration, inFocus } from '../../shared/core.ts';
-import { mountExtraButton } from '../../shared/extra-button.ts';
+import { EXTRA_10_WEEK, mountExtraButton } from '../../shared/extra-button.ts';
 import { $, send } from './lib/ui.ts';
 
 const params = new URLSearchParams(location.search);
@@ -37,8 +37,13 @@ async function update(type: 'status' | 'refresh'): Promise<void> {
     extraShown = false;
     return;
   }
-  $('title').textContent = `Se acabó ${limit.name} por hoy`;
-  $('detail').textContent = `Has gastado tu tiempo de hoy (${fmtDuration(limit.daily_seconds)}) entre todos tus dispositivos.`;
+  if (limit.daily_seconds === 0) {
+    $('title').textContent = `${limit.name}: bloqueado`;
+    $('detail').textContent = 'Este límite no tiene tiempo diario: está siempre bloqueado.';
+  } else {
+    $('title').textContent = `Se acabó ${limit.name} por hoy`;
+    $('detail').textContent = `Has gastado tu tiempo de hoy (${fmtDuration(limit.daily_seconds)}) entre todos tus dispositivos.`;
+  }
   const ms = new Date(st.state!.resets_at).getTime() - Date.now();
   $('reset').textContent = ms > 0
     ? `Se reinicia a las 00:00 (faltan ${fmtDuration(Math.ceil(ms / 60000) * 60)}).`
@@ -49,7 +54,13 @@ async function update(type: 'status' | 'refresh'): Promise<void> {
       await send({ type: 'grantExtra', id: limit.id });
       if (originalIsWeb) location.href = original!; else await update('status');
     });
-  } else if (!limit.extra_available) {
+  } else if (limit.weekly_extra_available && !extraShown) {
+    extraShown = true;
+    mountExtraButton(extra, async () => {
+      await send({ type: 'grantWeeklyExtra', id: limit.id });
+      if (originalIsWeb) location.href = original!; else await update('status');
+    }, EXTRA_10_WEEK);
+  } else if (!limit.extra_available && !limit.weekly_extra_available) {
     extra.replaceChildren();
     extraShown = false;
   }
