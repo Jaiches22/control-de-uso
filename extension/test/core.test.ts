@@ -88,3 +88,12 @@ test('normalizeProcess', () => {
   assert.equal(normalizePackage('com.instagram.android'), 'com.instagram.android');
   assert.equal(normalizePackage('Instagram'), null);
 });
+
+test('normalizeDevice unifica los nombres habituales', async () => {
+  const { normalizeDevice } = await import('../../shared/core.ts');
+  assert.equal(normalizeDevice(' Portatil '), 'Portátil');
+  assert.equal(normalizeDevice('portátil'), 'Portátil');
+  assert.equal(normalizeDevice('pc'), 'PC');
+  assert.equal(normalizeDevice('movil'), 'Móvil');
+  assert.equal(normalizeDevice('Tablet de casa'), 'Tablet de casa');
+});

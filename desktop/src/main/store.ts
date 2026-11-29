@@ -2,7 +2,7 @@
 import { app, safeStorage } from 'electron';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Pending } from '../../../shared/core.ts';
+import { normalizeDevice, type Pending } from '../../../shared/core.ts';
 
 export interface LocalData {
   device: string | null;
@@ -26,7 +26,7 @@ function writeAtomic(file: string, content: string | Buffer): void {
 export function loadData(): LocalData {
   try {
     const d = JSON.parse(readFileSync(dataFile(), 'utf8')) as Partial<LocalData>;
-    return { device: d.device ?? null, pending: d.pending ?? {}, warned: d.warned ?? { day: '', ids: [] }, exePaths: d.exePaths ?? {} };
+    return { device: d.device ? normalizeDevice(d.device) : null, pending: d.pending ?? {}, warned: d.warned ?? { day: '', ids: [] }, exePaths: d.exePaths ?? {} };
   } catch {
     return { device: null, pending: {}, warned: { day: '', ids: [] }, exePaths: {} };
   }

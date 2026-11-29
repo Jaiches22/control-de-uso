@@ -16,6 +16,9 @@ interface Stats {
   bucket: Bucket; from: string; to: string; days: number; total: number; previous_total: number;
   devices: string[];
   series: { start: string; devices: Record<string, number> }[];
+  /** 24 franjas (0-23 h) con el uso sumado del periodo; vacío en servidores antiguos. */
+  hours?: { start: number; devices: Record<string, number> }[];
+  hours_since?: string | null;
   top: (Key & { seconds: number; devices: Record<string, number> })[];
   /** Nombre e icono de las apps, por "tipo:valor". Lo añade la parte nativa. */
   meta: Record<string, { label?: string | null; icon?: string | null }>;
@@ -207,13 +210,36 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return node;
 }
 
-/** Barras apiladas por dispositivo. Tramo de arriba redondeado, 2 px de separación entre tramos. */
+type BarPoint = { label: string; long: string; devices: Record<string, number> };
+
 function drawChart(stats: Stats): void {
-  const chart = document.getElementById('chart') as unknown as SVGSVGElement;
+  drawBars('chart', 'legend', stats.series.map((p) => ({
+    label: bucketLabel(p.start, stats.bucket), long: bucketLabel(p.start, stats.bucket, true), devices: p.devices,
+  })), `Tiempo de uso por ${stats.bucket}: ${fmtDuration(stats.total)} en total`);
+}
+
+/** Uso por hora del día. Solo hay datos desde la 0.6.1: si no hay nada, se oculta la tarjeta. */
+function drawHours(stats: Stats): void {
+  const card = document.getElementById('hoursCard');
+  if (!card) return;
+  const hrs = stats.hours ?? [];
+  const any = hrs.some((p) => Object.values(p.devices).some((v) => v > 0));
+  card.hidden = !any;
+  if (!any) return;
+  const since = stats.hours_since && stats.hours_since > stats.from ? stats.hours_since : null;
+  $('hoursNote').textContent = 'Suma del periodo elegido' + (since ? ` (hay datos por horas desde el ${bucketLabel(since, 'day', true)})` : '') + '.';
+  drawBars('hourChart', 'hourLegend', hrs.map((p) => ({
+    label: `${p.start}`, long: `De ${p.start}:00 a ${p.start + 1}:00`, devices: p.devices,
+  })), 'Tiempo de uso por hora del día');
+}
+
+/** Barras apiladas por dispositivo. Tramo de arriba redondeado, 2 px de separación entre tramos. */
+function drawBars(chartId: string, legendId: string, series: BarPoint[], aria: string): void {
+  const chart = document.getElementById(chartId) as unknown as SVGSVGElement;
   const W = chart.clientWidth || 720, H = 240, left = 46, right = 8, top = 12, bottom = 24;
   chart.setAttribute('viewBox', `0 0 ${W} ${H}`);
   chart.replaceChildren();
-  const totals = stats.series.map((p) => Object.values(p.devices).reduce((a, v) => a + v, 0));
+  const totals = series.map((p) => Object.values(p.devices).reduce((a, v) => a + v, 0));
   const max = Math.max(...totals, 60);
   const unit = max >= 3600 ? 3600 : 60;
   const steps = [1, 2, 5, 10, 15, 20, 30, 60, 120, 240, 480, 1000, 2000, 5000];
@@ -227,12 +253,12 @@ function drawChart(stats: Stats): void {
     t.textContent = unit === 3600 ? `${v / 3600} h` : `${v / 60} min`;
     chart.append(t);
   }
-  const n = Math.max(stats.series.length, 1);
+  const n = Math.max(series.length, 1);
   const slot = plotW / n;
   const barW = Math.min(30, Math.max(3, slot - 6));
   const labelEvery = Math.ceil(n / Math.max(1, Math.floor(plotW / 56)));
   const tip = $('tip');
-  stats.series.forEach((p, i) => {
+  series.forEach((p, i) => {
     const cx = left + slot * i + slot / 2;
     const g = svg('g', {});
     g.append(svg('rect', { class: 'hit', x: left + slot * i, y: top, width: slot, height: plotH }));
@@ -252,7 +278,7 @@ function drawChart(stats: Stats): void {
       }));
     });
     g.addEventListener('mousemove', (ev) => {
-      const lines = [`${bucketLabel(p.start, stats.bucket, true)}: ${fmtDuration(totals[i])}`];
+      const lines = [`${p.long}: ${fmtDuration(totals[i])}`];
       if (parts.length > 1) for (const d of parts) lines.push(`${d}: ${fmtDuration(p.devices[d])}`);
       tip.textContent = lines.join('\n');
       tip.style.display = 'block';
@@ -263,15 +289,15 @@ function drawChart(stats: Stats): void {
     chart.append(g);
     if ((n - 1 - i) % labelEvery === 0) {
       const t = svg('text', { x: cx, y: H - 6, 'text-anchor': 'middle' });
-      t.textContent = bucketLabel(p.start, stats.bucket);
+      t.textContent = p.label;
       chart.append(t);
     }
   });
-  chart.setAttribute('aria-label', `Tiempo de uso por ${stats.bucket}: ${fmtDuration(stats.total)} en total`);
+  chart.setAttribute('aria-label', aria);
 
   // Leyenda: solo cuando hay más de un dispositivo en la gráfica.
-  const shown = allDevices.filter((d) => stats.series.some((p) => (p.devices[d] ?? 0) > 0));
-  const legend = $('legend');
+  const shown = allDevices.filter((d) => series.some((p) => (p.devices[d] ?? 0) > 0));
+  const legend = $(legendId);
   legend.replaceChildren();
   if (shown.length > 1) {
     for (const d of shown) {
@@ -335,6 +361,7 @@ async function loadStats(): Promise<void> {
     $('chartTitle').textContent = filter ? `Evolución de ${filter.label}` : 'Evolución del tiempo de uso';
     $('statsAll').hidden = !filter;
     drawChart(stats);
+    drawHours(stats);
 
     const top = $('top');
     top.replaceChildren();

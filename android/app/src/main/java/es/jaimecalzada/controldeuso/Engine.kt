@@ -210,6 +210,10 @@ object Engine {
                 if (!limit.matches(fgKeys)) continue
                 val left = effectiveRemaining(limit, st, pending, today)
                 if (left <= 0) { if (blocked == null) blocked = limit; continue }
+                // Aviso opcional a falta de 10 minutos (el de 1 minuto lo sustituye: misma notificación por límite).
+                if (limit.warn10 && left in 61..600 && warnedIds.add(limit.id + ":10")) {
+                    host?.warn(limit.id, "Te quedan ${fmtDuration(left)} de ${limit.name} por hoy.")
+                }
                 if (left <= 60 && warnedIds.add(limit.id)) {
                     host?.warn(limit.id, "Te queda ${fmtDuration(left)} de ${limit.name} por hoy.")
                 }
@@ -229,7 +233,7 @@ object Engine {
 
         // 2b. El aviso de «queda 1 minuto» sobra en cuanto ese límite se agota (aquí o en otro dispositivo).
         if (st != null) {
-            for (id in warnedIds) {
+            for (id in warnedIds.map { it.substringBefore(':') }.toSet()) {
                 if (id in clearedIds) continue
                 val limit = st.limits.firstOrNull { it.id == id }
                 if (limit == null || effectiveRemaining(limit, st, pending, today) <= 0) {

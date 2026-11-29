@@ -3,6 +3,7 @@ import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import {
   addPending, creditedSeconds, effectiveRemaining, fmtDuration, keysFor, limitMatches, madridDay, sameKeys,
   type Key, type Limit, type Pending, type State,
+  normalizeDevice,
 } from '../../shared/core.ts';
 
 import { CATEGORIES, HashSet64, makeClassifier, type CategoryId, type Classifier } from '../../shared/categories.ts';
@@ -144,7 +145,7 @@ async function tickInner(opts: TickOptions): Promise<void> {
   const now = Date.now();
   const today = madridDay(new Date(now));
   const stored = await chrome.storage.local.get([K.cur, K.pending, K.warned, K.state, K.device]);
-  const device = stored[K.device] as string | undefined;
+  const device = stored[K.device] ? normalizeDevice(stored[K.device] as string) : undefined;
   if (!device) return; // sin iniciar sesión no se cuenta nada
   let cur = (stored[K.cur] as Cur | undefined) ?? null;
   const pending = (stored[K.pending] as Pending | undefined) ?? {};
@@ -195,6 +196,16 @@ async function tickInner(opts: TickOptions): Promise<void> {
     for (const limit of matching) {
       const left = effectiveRemaining(limit, state, pending, today);
       if (left <= 0) { exhausted = exhausted ?? limit; continue; }
+      // Aviso opcional a falta de 10 minutos (mismo hueco de notificación: el de 1 minuto lo sustituye).
+      if (limit.warn_10 && left <= 600 && left > 60 && !warned.ids.includes(limit.id + ':10')) {
+        warned.ids.push(limit.id + ':10');
+        chrome.notifications.create(`aviso-${limit.id}-${today}`, {
+          type: 'basic',
+          iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+          title: 'Control de uso',
+          message: `Te quedan ${fmtDuration(left)} de ${limit.name} por hoy.`,
+        });
+      }
       if (left <= 60 && !warned.ids.includes(limit.id)) {
         warned.ids.push(limit.id);
         chrome.notifications.create(`aviso-${limit.id}-${today}`, {
@@ -204,7 +215,9 @@ async function tickInner(opts: TickOptions): Promise<void> {
           message: `Te queda ${fmtDuration(left)} de ${limit.name} por hoy.`,
         });
       }
-      nextWake = Math.min(nextWake, left > 60 && !warned.ids.includes(limit.id) ? left - 60 : left);
+      const ahead = limit.warn_10 && left > 600 && !warned.ids.includes(limit.id + ':10') ? left - 600
+        : left > 60 && !warned.ids.includes(limit.id) ? left - 60 : left;
+      nextWake = Math.min(nextWake, ahead);
     }
     if (exhausted) {
       chrome.notifications.clear(`aviso-${exhausted.id}-${today}`);
@@ -217,7 +230,7 @@ async function tickInner(opts: TickOptions): Promise<void> {
 
   // 3b. El aviso de «queda 1 minuto» sobra en cuanto ese límite se agota (aquí o en otro dispositivo).
   if (state) {
-    for (const id of warned.ids) {
+    for (const id of new Set(warned.ids.map((w) => w.split(':')[0]))) {
       const limit = state.limits.find((l) => l.id === id);
       if (!limit || effectiveRemaining(limit, state, pending, today) <= 0) chrome.notifications.clear(`aviso-${id}-${today}`);
     }
@@ -392,7 +405,7 @@ type Msg =
   | { type: 'status' }
   | { type: 'refresh' }
   | { type: 'login'; email: string; password: string; device: string }
-  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; allowWeeklyExtra?: boolean; targets: Key[] }
+  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; allowWeeklyExtra?: boolean; warn10?: boolean; targets: Key[] }
   | { type: 'deleteLimit'; id: string }
   | { type: 'cancelPending'; id: string }
   | { type: 'snoozeSuggestion'; id: string }
@@ -408,7 +421,7 @@ async function handle(msg: Msg) {
       await tick({ refresh: true });
       return status();
     case 'login': {
-      const device = msg.device.trim();
+      const device = normalizeDevice(msg.device);
       if (!device) throw new Error('Pon un nombre a este dispositivo.');
       const { error } = await sb.auth.signInWithPassword({ email: msg.email.trim(), password: msg.password });
       if (error) throw new Error(error.message);
@@ -420,7 +433,7 @@ async function handle(msg: Msg) {
     case 'upsertLimit':
       await saveState(await rpc('upsert_limit', {
         p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds,
-        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_allow_weekly_extra: msg.allowWeeklyExtra ?? null,
+        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_allow_weekly_extra: msg.allowWeeklyExtra ?? null, p_warn_10: msg.warn10 ?? null,
       }));
       return status();
     case 'deleteLimit':

@@ -17,6 +17,8 @@ export interface Limit {
   extra_available?: boolean;
   /** +10 minutos una vez por semana (pensado para las categorías). */
   allow_weekly_extra?: boolean;
+  /** Avisar también cuando queden 10 minutos. */
+  warn_10?: boolean;
   weekly_extra_available?: boolean;
   weekly_extra_from?: string | null;
   extra_from?: string | null;
@@ -137,4 +139,11 @@ export function fmtDuration(totalSeconds: number): string {
 
 export function fmtClock(iso: string): string {
   return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Nombres de dispositivo habituales escritos sin tilde o en minúsculas: se guardan siempre igual. */
+export function normalizeDevice(name: string): string {
+  const t = name.trim();
+  const plain = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return ({ pc: 'PC', portatil: 'Portátil', movil: 'Móvil' } as Record<string, string>)[plain] ?? t;
 }

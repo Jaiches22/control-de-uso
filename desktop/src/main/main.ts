@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fmtClock, fmtDuration, inFocus, type Limit, type State } from '../../../shared/core.ts';
+import { fmtClock, fmtDuration, inFocus, normalizeDevice, type Limit, type State } from '../../../shared/core.ts';
 import { Engine } from './engine.ts';
 import { createPlatform, platformError, type Foreground } from './platform.ts';
 import { authStorage, loadData, saveData } from './store.ts';
@@ -189,7 +189,7 @@ function registerIpc(sb: SupabaseClient): void {
       case 'status': return status(sb);
       case 'refresh': await engine.refresh(); return status(sb);
       case 'login': {
-        const device = String(msg.device ?? '').trim();
+        const device = normalizeDevice(String(msg.device ?? ''));
         if (!device) throw new Error('Pon un nombre a este dispositivo.');
         const { error } = await sb.auth.signInWithPassword({ email: String(msg.email).trim(), password: String(msg.password) });
         if (error) throw new Error(error.message);
@@ -201,6 +201,7 @@ function registerIpc(sb: SupabaseClient): void {
         await engine.call('upsert_limit', {
           p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds, p_allow_extra: msg.allowExtra, p_targets: msg.targets,
           p_allow_weekly_extra: msg.allowWeeklyExtra ?? null,
+          p_warn_10: msg.warn10 ?? null,
         });
         return status(sb);
       case 'deleteLimit': await engine.call('delete_limit', { p_id: msg.id }); return status(sb);

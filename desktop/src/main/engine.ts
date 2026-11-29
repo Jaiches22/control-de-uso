@@ -136,6 +136,11 @@ export class Engine {
       for (const limit of this.state.limits.filter((l) => limitMatches(l, fgKeys))) {
         const left = effectiveRemaining(limit, this.state, data.pending, today);
         if (left <= 0) { blocked = blocked ?? limit; continue; }
+        // Aviso opcional a falta de 10 minutos (el de 1 minuto lo sustituye: mismo hueco por límite).
+        if (limit.warn_10 && left <= 600 && left > 60 && !data.warned.ids.includes(limit.id + ':10')) {
+          data.warned.ids.push(limit.id + ':10');
+          this.d.notify(limit.id, `Te quedan ${fmtDuration(left)} de ${limit.name} por hoy.`);
+        }
         if (left <= 60 && !data.warned.ids.includes(limit.id)) {
           data.warned.ids.push(limit.id);
           this.d.notify(limit.id, `Te queda ${fmtDuration(left)} de ${limit.name} por hoy.`);
@@ -145,7 +150,7 @@ export class Engine {
     if (blocked) keys = null;
     // El aviso de «queda 1 minuto» se retira en cuanto ese límite se agota (aquí o en otro dispositivo).
     if (this.state) {
-      for (const id of data.warned.ids) {
+      for (const id of new Set(data.warned.ids.map((w) => w.split(':')[0]))) {
         const limit = this.state.limits.find((l) => l.id === id);
         if (!limit || effectiveRemaining(limit, this.state, data.pending, today) <= 0) this.d.clearNotice(id);
       }

@@ -20,6 +20,7 @@ data class Limit(
     val remainingSeconds: Int,
     val extraAvailable: Boolean,
     val weeklyExtraAvailable: Boolean,
+    val warn10: Boolean = false,
     val targets: List<Key>,
 ) {
     fun matches(keys: List<Key>): Boolean = targets.any { t -> keys.any { k -> targetMatches(t, k) } }
@@ -58,6 +59,7 @@ class State(val json: JSONObject) {
                 remainingSeconds = o.optInt("remaining_seconds"),
                 extraAvailable = o.optBoolean("extra_available", false),
                 weeklyExtraAvailable = o.optBoolean("weekly_extra_available", false),
+                warn10 = o.optBoolean("warn_10", false),
                 targets = (0 until ts.length()).map { j ->
                     val t = ts.getJSONObject(j)
                     Key(t.getString("kind"), t.getString("value"))

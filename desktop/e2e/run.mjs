@@ -58,6 +58,8 @@ const rpc = {
       devices: ['PC', 'Móvil', 'Portátil'],
       series: Array.from({ length: 14 }, (_, i) => ({ start: `2026-11-${String(i + 1).padStart(2, '0')}`,
         devices: i === 0 ? {} : one ? { [one]: i * 300 } : { PC: i * 400, 'Móvil': i * 250, 'Portátil': i % 3 ? 0 : 600 } })),
+      hours: Array.from({ length: 24 }, (_, h) => ({ start: h, devices: h < 8 ? {} : { PC: h * 60, 'Móvil': h % 4 ? 0 : 900 } })),
+      hours_since: '2026-11-10',
       top: [
         { kind: 'win_process', value: 'juego.exe', seconds: 5000, devices: { PC: 4000, 'Portátil': 1000 } },
         { kind: 'android_package', value: 'com.instagram.android', seconds: 2400, devices: { 'Móvil': 2400 } },
@@ -285,6 +287,9 @@ try {
   await panel.waitForFunction(() => document.querySelectorAll('#tiles .tile').length === 4 && document.querySelectorAll('#chart path.bar').length > 20);
   assert.ok((await panel.$eval('#tiles', (t) => t.textContent)).includes('−20 %'));
   assert.equal(await panel.$$eval('#legend span', (n) => n.length), 3);
+  assert.equal(await panel.$eval('#hoursCard', (c) => c.hidden), false);
+  assert.ok(await panel.$$eval('#hourChart path.bar', (n) => n.length) >= 16);
+  assert.equal(await panel.$$eval('#hourLegend span', (n) => n.length), 2);
   await panel.waitForFunction(() => document.querySelector('#top').textContent.includes('Instagram'));
   await sleep(1500); // da tiempo a que falle el favicon de prueba y salga la inicial
   await shot(panel, 'panel.png');

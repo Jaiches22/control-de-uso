@@ -24,6 +24,9 @@ El navegador del móvil se cubre desde la versión 0.6.0: la app lee la barra de
 - Cada dispositivo tiene un color fijo en las gráficas (azul, naranja y verde, paleta validada para daltonismo), asignado por orden alfabético de nombre para que no cambie al filtrar.
 - **Logos y nombres:** la extensión sube el logo de cada web sacándolo de la caché de favicons del propio navegador (no se pide nada a las webs ni a terceros); la app de Windows, el icono del ejecutable; la de Android, el nombre e icono de la app. Se guardan en la tabla `app_meta` y se ven en todos los dispositivos.
 
+- **Uso por horas** (desde la 0.6.1): el servidor reparte cada envío de uso en la hora de Madrid en que llega (tabla `usage_hourly`, solo el uso del día en curso; es aproximado porque los dispositivos envían por tandas). El panel lo muestra en la tarjeta «A qué horas», sumando el periodo y con los mismos filtros.
+- **Nombres de dispositivo:** «PC», «Portátil» y «Móvil» se guardan siempre así aunque se escriban sin tilde o en minúsculas.
+
 ### 2.2 Límites diarios compartidos
 - Un límite corresponde a **un servicio** o a **una categoría de webs** y tiene un único contador diario compartido entre los tres dispositivos. No hay categorías propias ni agrupaciones de servicios.
 - Cada límite puede tener varios identificadores: dominios web, procesos de Windows y paquetes Android. Ejemplo: "Instagram, 12 min/día" = `instagram.com` + `com.instagram.android`.
@@ -75,7 +78,7 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 - **Web:** redirección a una página propia de la extensión que indica qué límite se agotó y cuándo se reinicia.
 - **Apps de Windows:** ventana de aviso a pantalla completa y siempre encima mientras la app bloqueada esté en primer plano.
 - **Android:** pantalla de aviso superpuesta (overlay) y vuelta al inicio.
-- **Aviso previo:** notificación normal cuando queda 1 minuto.
+- **Aviso previo:** notificación normal cuando queda 1 minuto. Opcional por límite (casilla «Avisarme también cuando queden 10 minutos»): otra a falta de 10 minutos, pensada para no empezar una partida que no se va a poder acabar. Activarla o quitarla se aplica al momento (no afloja el límite). Las dos ocupan la misma notificación, que se quita sola al agotarse el límite.
 - Los formularios de inicio de sesión tienen un botón para ver la contraseña.
 
 ## 5. Extras
@@ -123,7 +126,7 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 - Solo se cuenta con la pantalla encendida y desbloqueada. No se cuentan el lanzador, el teclado ni la interfaz del sistema.
 - **Shorts:** se busca en la pantalla de YouTube el reproductor de Shorts por sus identificadores internos (`reel_recycler`, `reel_player…`, `reel_watch…`). Es frágil por diseño; la pestaña Permisos muestra si se detecta y qué pistas se ven, para ajustarlo cuando YouTube cambie.
 - **Bloqueo:** aviso a pantalla completa unos segundos y vuelta al inicio. Si el límite es solo de Shorts, primero se pulsa «atrás» para salir de Shorts sin cerrar YouTube; si sigue en Shorts, se vuelve al inicio.
-- Notificación de aviso cuando queda 1 minuto. No hay notificación permanente (se quitó a petición propia: no aportaba nada).
+- Notificación de aviso cuando queda 1 minuto (y a los 10 minutos, si el límite lo tiene activado). No hay notificación permanente (se quitó a petición propia: no aportaba nada).
 - Sincronización por consulta, sin conexión permanente: al cambiar de app, cada 30 s mientras hay uso, cada 15 s mientras la app en primer plano tiene límite, y al momento cuando se agota. Un bloqueo o un modo foco iniciado en otro dispositivo tarda como mucho 15 s en llegar al móvil.
 - Permisos que necesita: accesibilidad (con «Permitir ajustes restringidos», por instalarse fuera de Play Store), notificaciones y quedar sin restricción de batería. No necesita acceso a datos de uso ni permiso de superposición: el aviso lo dibuja el propio servicio de accesibilidad.
 - APK firmado siempre con la misma clave para que las actualizaciones se instalen encima. La clave vive en el secreto `ANDROID_KEYSTORE_BASE64` del repositorio.
@@ -178,3 +181,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-11-14 | Margen de 10 minutos para corregir un límite recién creado. Un vídeo con sonido sigue contando aunque no se toque teclado ni ratón. |
 | 2026-11-14 | Proyecto de Supabase en París (eu-west-3), con RLS automático y sin exposición automática de tablas. |
 | 2026-11-28 | Categorías de webs (apuestas y adultos) con listas públicas, comprobadas en local y sin registrar el dominio. +10 minutos una vez a la semana. El navegador del móvil (Brave, y Chrome) pasa a cubrirse con todos los límites de webs. |
+| 2026-11-29 | Aviso opcional de 10 minutos por límite. Uso por horas en el panel. Nombres de dispositivo unificados (Portatil → Portátil). YouTube normal sigue sin límite: lo usa también para aprender. |

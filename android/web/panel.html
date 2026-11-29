@@ -83,6 +83,13 @@
         <svg class="chart" id="chart" role="img"></svg>
       </div>
 
+      <div class="card" id="hoursCard" hidden>
+        <strong>A qué horas</strong>
+        <p class="muted" id="hoursNote"></p>
+        <div class="legend" id="hourLegend"></div>
+        <svg class="chart" id="hourChart" role="img"></svg>
+      </div>
+
       <div class="card">
         <strong>En qué se va el tiempo</strong>
         <p class="muted">Elige una fila para ver su evolución.</p>
@@ -109,6 +116,7 @@
         <label class="check"><input id="cat_adult" type="checkbox"> Webs para adultos (lista pública de unas 950.000 webs)</label>
         <label class="check"><input id="extra" type="checkbox"> Permitir +5 minutos extra desde la pantalla de bloqueo (una vez al día en total)</label>
         <label class="check"><input id="weeklyExtra" type="checkbox"> Permitir +10 minutos una vez a la semana desde la pantalla de bloqueo</label>
+        <label class="check"><input id="warn10" type="checkbox"> Avisarme también cuando queden 10 minutos (útil para partidas)</label>
         <p class="muted" id="otherTargets"></p>
         <div class="row"><button class="primary" type="submit" id="save">Guardar</button><button type="button" id="cancelEdit" hidden>Cancelar edición</button></div>
       </form>
