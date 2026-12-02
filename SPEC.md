@@ -182,3 +182,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-11-14 | Proyecto de Supabase en París (eu-west-3), con RLS automático y sin exposición automática de tablas. |
 | 2026-11-28 | Categorías de webs (apuestas y adultos) con listas públicas, comprobadas en local y sin registrar el dominio. +10 minutos una vez a la semana. El navegador del móvil (Brave, y Chrome) pasa a cubrirse con todos los límites de webs. |
 | 2026-11-29 | Aviso opcional de 10 minutos por límite. Uso por horas en el panel. Nombres de dispositivo unificados (Portatil → Portátil). YouTube normal sigue sin límite: lo usa también para aprender. |
+| 2026-12-02 | Revisión de seguridad mensual: sin vulnerabilidades en lo que llega a los dispositivos ni regresiones en el código nuevo; Electron 45.3 → 45.6 (parches de seguridad de Chromium). |
