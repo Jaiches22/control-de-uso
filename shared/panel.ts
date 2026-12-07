@@ -74,7 +74,7 @@ function renderStatus(st: Status): void {
         el('span', { textContent: st.state && inFocus(l, st.state) ? `En foco hasta las ${fmtClock(st.state.focus!.ends_at)}` : left <= 0 ? 'Agotado' : `Quedan ${fmtDuration(left)}` }),
       ]),
       bar,
-      el('div', { className: 'muted', textContent: `Límite: ${fmtDuration(l.daily_seconds)} al día` + (l.suggested_daily_seconds ? ' · hay una sugerencia para bajarlo en «Límites»' : '') }),
+      el('div', { className: 'muted', textContent: `Límite: ${fmtDuration(l.daily_seconds)} al día` }),
     ]));
   }
 }

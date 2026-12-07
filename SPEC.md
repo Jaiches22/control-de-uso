@@ -85,7 +85,7 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 
 - **+10 minutos semanales:** como el +5, pero 10 minutos, **3 veces a la semana** (lunes a domingo, Europe/Madrid) en total entre todos los límites y dispositivos; valen hasta las 00:00 del día en que se piden y la pantalla de bloqueo dice cuántos quedan. Se activa por límite (casilla «Permitir +10 minutos desde la pantalla de bloqueo») y activarlo en un límite existente entra en vigor a las 00:00. No se ofrece durante el modo foco. Si un límite tiene a la vez +5 y +10, la pantalla de bloqueo ofrece primero el +5.
 - **+5 minutos:** solo aparece en la pantalla de bloqueo y solo en los límites marcados para ello en la configuración. Hay que mantener pulsado 5 s; después hay una cuenta atrás de 10 s cancelable. Una vez al día en total entre todos los dispositivos y todos los límites. Activar el +5 en un límite que ya existía entra en vigor a las 00:00 (regla anti-trampa). No se ofrece durante el modo foco.
-- **Sugerencia de bajar límites:** si la media de uso de un límite en los últimos 14 días completos está por debajo del 70 % del límite, se propone uno nuevo: la media más un 15 % de margen, redondeada al minuto. Aparece en la pantalla de Límites con «Bajar» y «No, gracias» (no vuelve a salir en 14 días). Solo para límites con al menos 14 días de vida.
+- **Sugerencia de bajar límites:** quitada del panel en la 0.7.1 (a petición propia). En su lugar, un análisis mensual de uso con propuestas de mejora (tarea programada, ver «Revisiones automáticas» en el apartado de Seguridad).
 - **Modo foco:** quitado del panel en la 0.7.0 (no se usaba). El servidor y los motores lo siguen respetando por compatibilidad, pero ya no se puede iniciar.
 - **Exportar a CSV** todos los datos de uso (día, tipo, web o app, dispositivo, segundos), desde la pestaña Estadísticas de Windows y Android.
 - **Actualizaciones automáticas:** la app de Windows y la de Android consultan GitHub Releases. Windows se actualiza sola. Android avisa con una notificación y un botón «Actualizar» en la app, y pide confirmación al instalar (limitación del sistema). La extensión se instala sin empaquetar en una carpeta que gestiona la app de Windows, que la actualiza; la extensión se recarga sola al detectar una versión nueva.
@@ -147,6 +147,10 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 - **Compilación:** permisos mínimos en GitHub Actions (solo el paso de publicar puede escribir) y acciones fijadas a un commit concreto. La clave de firma de Android solo existe en el secreto del repositorio y en la copia del dueño.
 - **Riesgo principal:** quien controle la cuenta de GitHub puede publicar una actualización que se instala sola en Windows. La cuenta de GitHub (y la de Supabase) deben tener verificación en dos pasos.
 
+### Revisiones automáticas
+- **Seguridad** (día 2 de cada mes, 11:17, en la nube): dependencias y código; publica un parche si hace falta.
+- **Análisis de uso** (día 2 de cada mes, 20:13, en el PC con Chrome): lee los datos del mes en Supabase (solo lectura), los compara con el mes anterior y propone dónde mejorar. Nunca cambia límites.
+
 ## 7. Limitaciones conocidas
 
 - Otros navegadores de Windows (por ejemplo, Edge) no cuentan ni bloquean webs. Se puede poner un límite a ese navegador como app de escritorio.
@@ -184,3 +188,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-11-29 | Aviso opcional de 10 minutos por límite. Uso por horas en el panel. Nombres de dispositivo unificados (Portatil → Portátil). YouTube normal sigue sin límite: lo usa también para aprender. |
 | 2026-12-02 | Revisión de seguridad mensual: sin vulnerabilidades en lo que llega a los dispositivos ni regresiones en el código nuevo; Electron 45.3 → 45.6 (parches de seguridad de Chromium). |
 | 2026-12-07 | Simplificación: el +10 semanal pasa a 3 usos por semana; el aviso de 10 minutos es automático en límites de 15 minutos o más (sin casilla); se quita el modo foco. Se mantiene el +5 diario. Samsung Internet se bloquea con un límite de 0 minutos. |
+| 2026-12-07 | Fuera las sugerencias de bajar límites del panel; se sustituyen por un análisis mensual de uso. El +10 se activa solo en los límites que se marquen (como hasta ahora). |

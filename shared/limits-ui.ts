@@ -162,21 +162,6 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
         el('p', { className: 'tag', textContent: notes.join(' ') }),
         el('div', {}, buttons.flatMap((b) => [b, ' '])),
       ]);
-      const suggested = l.suggested_daily_seconds;
-      if (suggested && suggested < l.daily_seconds) {
-        const lower = el('button', { type: 'button', className: 'primary', textContent: `Bajar a ${fmtDuration(suggested)}` });
-        lower.addEventListener('click', () => void act({
-          type: 'upsertLimit', id: l.id, name: l.name, dailySeconds: suggested, allowExtra: l.allow_extra, allowWeeklyExtra: l.allow_weekly_extra ?? false,
-          targets: l.targets.filter((t) => !t.remove_on).map((t) => ({ kind: t.kind, value: t.value })),
-        }));
-        const no = el('button', { type: 'button', textContent: 'No, gracias' });
-        no.addEventListener('click', () => void act({ type: 'snoozeSuggestion', id: l.id }));
-        card.classList.add('suggest');
-        card.append(
-          el('p', { textContent: `En las últimas 2 semanas has usado bastante menos de lo que permite este límite. ¿Lo bajamos a ${fmtDuration(suggested)} al día?` }),
-          el('div', {}, [lower, ' ', no]),
-        );
-      }
       list.append(card);
     }
     renderFocus(st);
