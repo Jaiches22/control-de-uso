@@ -21,6 +21,7 @@ data class Limit(
     val extraAvailable: Boolean,
     val weeklyExtraAvailable: Boolean,
     val warn10: Boolean = false,
+    val nightBlock: Boolean = false,
     val targets: List<Key>,
 ) {
     fun matches(keys: List<Key>): Boolean = targets.any { t -> keys.any { k -> targetMatches(t, k) } }
@@ -61,6 +62,7 @@ class State(val json: JSONObject) {
                 extraAvailable = o.optBoolean("extra_available", false),
                 weeklyExtraAvailable = o.optBoolean("weekly_extra_available", false),
                 warn10 = o.optBoolean("warn_10", false),
+                nightBlock = o.optBoolean("night_block", false),
                 targets = (0 until ts.length()).map { j ->
                     val t = ts.getJSONObject(j)
                     Key(t.getString("kind"), t.getString("value"))
@@ -110,7 +112,7 @@ fun addPending(pending: MutableMap<String, PendingEntry>, keys: List<Key>, secon
 
 /** Segundos que le quedan hoy a un límite: lo que dice el servidor menos lo local aún sin enviar. */
 fun effectiveRemaining(limit: Limit, state: State, pending: Map<String, PendingEntry>, today: String, now: Long = System.currentTimeMillis()): Int {
-    if (state.inFocus(limit, now)) return 0
+    if (state.inFocus(limit, now) || nightBlockUntil(limit, now) > 0) return 0
     var remaining = if (state.day == today) limit.remainingSeconds else limit.dailySeconds
     for (e in pending.values) {
         if (e.day == today && limit.matches(e.keys)) remaining -= e.seconds
@@ -144,3 +146,16 @@ fun fmtDuration(totalSeconds: Int): String {
 }
 
 fun fmtClock(millis: Long): String = SimpleDateFormat("HH:mm", Locale.US).format(Date(millis))
+
+/** Si el bloqueo nocturno está activo (0:00-8:00 de Madrid, mañanas de lunes a viernes), cuándo acaba (ms); si no, 0. */
+fun nightBlockUntil(limit: Limit, now: Long = System.currentTimeMillis()): Long {
+    if (!limit.nightBlock) return 0L
+    val c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Europe/Madrid"))
+    c.timeInMillis = now
+    val dow = c.get(java.util.Calendar.DAY_OF_WEEK)
+    if (dow == java.util.Calendar.SATURDAY || dow == java.util.Calendar.SUNDAY) return 0L
+    if (c.get(java.util.Calendar.HOUR_OF_DAY) >= 8) return 0L
+    c.set(java.util.Calendar.HOUR_OF_DAY, 8); c.set(java.util.Calendar.MINUTE, 0)
+    c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0)
+    return c.timeInMillis
+}

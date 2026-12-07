@@ -405,7 +405,7 @@ type Msg =
   | { type: 'status' }
   | { type: 'refresh' }
   | { type: 'login'; email: string; password: string; device: string }
-  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; allowWeeklyExtra?: boolean; warn10?: boolean; targets: Key[] }
+  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; allowWeeklyExtra?: boolean; warn10?: boolean; nightBlock?: boolean; targets: Key[] }
   | { type: 'deleteLimit'; id: string }
   | { type: 'cancelPending'; id: string }
   | { type: 'snoozeSuggestion'; id: string }
@@ -433,7 +433,7 @@ async function handle(msg: Msg) {
     case 'upsertLimit':
       await saveState(await rpc('upsert_limit', {
         p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds,
-        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_allow_weekly_extra: msg.allowWeeklyExtra ?? null, p_warn_10: msg.warn10 ?? null,
+        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_allow_weekly_extra: msg.allowWeeklyExtra ?? null, p_warn_10: msg.warn10 ?? null, p_night_block: msg.nightBlock ?? null,
       }));
       return status();
     case 'deleteLimit':

@@ -146,6 +146,7 @@ class MainActivity : Activity() {
                 .put("p_allow_extra", msg.optBoolean("allowExtra"))
                 .put("p_allow_weekly_extra", if (msg.has("allowWeeklyExtra")) msg.optBoolean("allowWeeklyExtra") else JSONObject.NULL)
                 .put("p_warn_10", if (msg.has("warn10")) msg.optBoolean("warn10") else JSONObject.NULL)
+                .put("p_night_block", if (msg.has("nightBlock")) msg.optBoolean("nightBlock") else JSONObject.NULL)
                 .put("p_targets", msg.getJSONArray("targets")))
             "deleteLimit" -> config(id, "delete_limit", JSONObject().put("p_id", msg.getString("id")))
             "cancelPending" -> config(id, "cancel_pending", JSONObject().put("p_id", msg.getString("id")))

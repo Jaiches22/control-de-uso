@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fmtClock, fmtDuration, inFocus, normalizeDevice, type Limit, type State } from '../../../shared/core.ts';
+import { fmtClock, fmtDuration, inFocus, nightBlockUntil, normalizeDevice, type Limit, type State } from '../../../shared/core.ts';
 import { Engine } from './engine.ts';
 import { createPlatform, platformError, type Foreground } from './platform.ts';
 import { authStorage, loadData, saveData } from './store.ts';
@@ -103,11 +103,18 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
     display = screen.getDisplayMatching(dip);
   }
   const focused = !!state && inFocus(limit, state);
-  const key = `${limit.id}|${display.id}|${fg?.exe}|${focused}|${!!limit.extra_available}`;
+  const night = nightBlockUntil(limit) > 0;
+  const key = `${limit.id}|${display.id}|${fg?.exe}|${focused}|${night}|${!!limit.extra_available}`;
   if (key === overlayKey) return;
   overlayKey = key;
   const win = ensureOverlay();
-  const data = focused
+  const data = night
+    ? {
+      id: limit.id, title: `${limit.name}: bloqueado hasta las 8:00`,
+      detail: 'Bloqueo nocturno: de 0:00 a 8:00, de lunes a viernes.',
+      resetsAt: null, extra: false,
+    }
+    : focused
     ? {
       id: limit.id, title: `${limit.name} está en modo foco`,
       detail: `Lo bloqueaste tú hasta las ${fmtClock(state!.focus!.ends_at)}.`,
@@ -202,6 +209,7 @@ function registerIpc(sb: SupabaseClient): void {
           p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds, p_allow_extra: msg.allowExtra, p_targets: msg.targets,
           p_allow_weekly_extra: msg.allowWeeklyExtra ?? null,
           p_warn_10: msg.warn10 ?? null,
+          p_night_block: msg.nightBlock ?? null,
         });
         return status(sb);
       case 'deleteLimit': await engine.call('delete_limit', { p_id: msg.id }); return status(sb);

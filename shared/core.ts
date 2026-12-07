@@ -17,6 +17,8 @@ export interface Limit {
   extra_available?: boolean;
   /** +10 minutos, 3 veces por semana en total (pensado para las categorías). */
   allow_weekly_extra?: boolean;
+  /** Bloqueo nocturno: de 0:00 a 8:00 (hora de Madrid) de lunes a viernes. */
+  night_block?: boolean;
   /** Avisar también cuando queden 10 minutos. */
   warn_10?: boolean;
   weekly_extra_available?: boolean;
@@ -109,7 +111,7 @@ export function inFocus(limit: Limit, state: State, now: number = Date.now()): b
  * Con el modo foco activo sobre él, cero.
  */
 export function effectiveRemaining(limit: Limit, state: State, pending: Pending, today: string, now: number = Date.now()): number {
-  if (inFocus(limit, state, now)) return 0;
+  if (inFocus(limit, state, now) || nightBlockUntil(limit, now) > 0) return 0;
   let remaining = state.day === today ? limit.remaining_seconds : limit.daily_seconds;
   for (const e of Object.values(pending)) {
     if (e.day !== today) continue;
@@ -146,4 +148,18 @@ export function normalizeDevice(name: string): string {
   const t = name.trim();
   const plain = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   return ({ pc: 'PC', portatil: 'Portátil', movil: 'Móvil' } as Record<string, string>)[plain] ?? t;
+}
+
+/**
+ * Si el bloqueo nocturno de este límite está activo ahora (de 0:00 a 8:00, hora de Madrid,
+ * las mañanas de lunes a viernes), la hora en que acaba (ms); si no, 0.
+ */
+export function nightBlockUntil(limit: Limit, now: number = Date.now()): number {
+  if (!limit.night_block) return 0;
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
+  const hour = Number(parts.hour), min = Number(parts.minute), sec = Number(parts.second);
+  if (hour >= 8 || parts.weekday === 'Sat' || parts.weekday === 'Sun') return 0;
+  return now + ((8 - hour) * 3600 - min * 60 - sec) * 1000;
 }

@@ -23,7 +23,7 @@ object Engine {
 
     interface Host {
         /** focusUntil > 0 cuando el bloqueo viene del modo foco y no de haber agotado el tiempo. */
-        fun block(limit: Limit, shortsOnly: Boolean, focusUntil: Long)
+        fun block(limit: Limit, shortsOnly: Boolean, focusUntil: Long, nightUntil: Long = 0L)
         fun warn(limitId: String, message: String)
         /** Retira el aviso de «queda 1 minuto» de ese límite. */
         fun clearWarning(limitId: String)
@@ -227,7 +227,7 @@ object Engine {
                 // Si el límite no es de la app en sí (Shorts o una web del navegador), basta con volver atrás;
                 // si no, se sale de la app.
                 val shortsOnly = !blocked.matches(listOf(Key("android_package", pkg ?: "")))
-                host?.block(blocked, shortsOnly, if (st.inFocus(blocked, now)) st.focusEndsAt else 0L)
+                host?.block(blocked, shortsOnly, if (st.inFocus(blocked, now)) st.focusEndsAt else 0L, nightBlockUntil(blocked, now))
             }
         }
 

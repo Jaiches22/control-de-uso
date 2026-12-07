@@ -97,3 +97,28 @@ test('normalizeDevice unifica los nombres habituales', async () => {
   assert.equal(normalizeDevice('movil'), 'Móvil');
   assert.equal(normalizeDevice('Tablet de casa'), 'Tablet de casa');
 });
+
+test('nightBlockUntil: de 0 a 8 (Madrid) las mañanas de lunes a viernes', async () => {
+  const { nightBlockUntil } = await import('../../shared/core.ts');
+  const l = { night_block: true } as Limit;
+  const t = (iso: string) => Date.parse(iso);
+  // Diciembre: Madrid = UTC+1
+  assert.equal(nightBlockUntil(l, t('2026-12-07T06:30:00Z')), t('2026-12-07T07:00:00Z')); // lunes 7:30
+  assert.equal(nightBlockUntil(l, t('2026-12-06T23:05:00Z')), t('2026-12-07T07:00:00Z')); // domingo noche → lunes 0:05
+  assert.equal(nightBlockUntil(l, t('2026-12-11T00:30:00Z')), t('2026-12-11T07:00:00Z')); // viernes 1:30
+  assert.equal(nightBlockUntil(l, t('2026-12-11T23:30:00Z')), 0); // sábado 0:30 (noche del viernes)
+  assert.equal(nightBlockUntil(l, t('2026-12-13T02:00:00Z')), 0); // domingo 3:00
+  assert.equal(nightBlockUntil(l, t('2026-12-07T07:00:00Z')), 0); // lunes 8:00
+  assert.equal(nightBlockUntil(l, t('2026-12-07T22:30:00Z')), 0); // lunes 23:30
+  assert.equal(nightBlockUntil({ night_block: false } as Limit, t('2026-12-07T01:00:00Z')), 0);
+  // Verano: Madrid = UTC+2
+  assert.equal(nightBlockUntil(l, t('2027-07-05T05:00:00Z')), t('2027-07-05T06:00:00Z')); // lunes 7:00
+});
+
+test('effectiveRemaining es 0 durante el bloqueo nocturno', async () => {
+  const { effectiveRemaining } = await import('../../shared/core.ts');
+  const l = { id: 'a', name: 'I', daily_seconds: 1500, remaining_seconds: 1500, night_block: true, targets: [] } as unknown as Limit;
+  const st = { day: '2026-12-07', limits: [l] } as unknown as State;
+  assert.equal(effectiveRemaining(l, st, {}, '2026-12-07', Date.parse('2026-12-07T06:00:00Z')), 0);
+  assert.equal(effectiveRemaining(l, st, {}, '2026-12-07', Date.parse('2026-12-07T08:00:00Z')), 1500);
+});

@@ -153,6 +153,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       if (focused) notes.push(`En modo foco hasta las ${fmtClock(st.state!.focus!.ends_at)}.`);
       if (l.allow_extra && l.extra_from) notes.push('El +5 estará disponible a partir de las 00:00.');
       if (l.allow_weekly_extra && l.weekly_extra_from) notes.push('El +10 estará disponible a partir de las 00:00.');
+      if (l.night_block) notes.push('Bloqueado de 0:00 a 8:00 (noches de domingo a jueves).');
       const card = el('div', { className: 'card' }, [
         el('div', { className: 'row' }, [
           el('strong', { textContent: l.name }),
@@ -226,6 +227,8 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
     need<HTMLInputElement>('extra').checked = l?.allow_extra ?? false;
     const weekly = byId<HTMLInputElement>('weeklyExtra');
     if (weekly) weekly.checked = l?.allow_weekly_extra ?? false;
+    const night = byId<HTMLInputElement>('nightBlock');
+    if (night) night.checked = l?.night_block ?? false;
     for (const id of CATEGORY_IDS) {
       const cb = byId<HTMLInputElement>(id);
       if (cb) cb.checked = active.some((t) => t.kind === 'special' && t.value === id);
@@ -292,6 +295,10 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
     if (!Number.isFinite(minutes) || minutes < 0 || minutes > 1440) return showError('Los minutos tienen que estar entre 0 y 1440.');
 
     const seconds = Math.round(minutes * 60);
+    const nightOff = editing && !editing.in_grace && editing.night_block && !(byId<HTMLInputElement>('nightBlock')?.checked ?? true);
+    if (nightOff && !(await confirmByTyping(`Quitar el bloqueo nocturno de «${editing!.name}» (seguirá hasta mañana a las 8:00)`))) {
+      return;
+    }
     if (editing && !editing.in_grace && seconds > editing.daily_seconds
         && seconds !== editing.pending_daily_seconds
         && !(await confirmByTyping(`Subir «${editing.name}» de ${fmtDuration(editing.daily_seconds)} a ${fmtDuration(seconds)}`))) {
@@ -305,6 +312,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       dailySeconds: seconds,
       allowExtra: need<HTMLInputElement>('extra').checked,
       allowWeeklyExtra: byId<HTMLInputElement>('weeklyExtra')?.checked ?? editing?.allow_weekly_extra ?? false,
+      nightBlock: byId<HTMLInputElement>('nightBlock')?.checked ?? editing?.night_block ?? false,
       targets,
     });
     if (ok) startEdit(null);
