@@ -153,7 +153,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       if (focused) notes.push(`En modo foco hasta las ${fmtClock(st.state!.focus!.ends_at)}.`);
       if (l.allow_extra && l.extra_from) notes.push('El +5 estará disponible a partir de las 00:00.');
       if (l.allow_weekly_extra && l.weekly_extra_from) notes.push('El +10 estará disponible a partir de las 00:00.');
-      if (l.night_block) notes.push('Bloqueado de 0:00 a 8:00 (noches de domingo a jueves).');
+      if (l.night_block) notes.push('Bloqueado de 23:30 a 8:00 (noches de domingo a jueves).');
       const card = el('div', { className: 'card' }, [
         el('div', { className: 'row' }, [
           el('strong', { textContent: l.name }),

@@ -17,7 +17,7 @@ export interface Limit {
   extra_available?: boolean;
   /** +10 minutos, 3 veces por semana en total (pensado para las categorías). */
   allow_weekly_extra?: boolean;
-  /** Bloqueo nocturno: de 0:00 a 8:00 (hora de Madrid) de lunes a viernes. */
+  /** Bloqueo nocturno: de 23:30 a 8:00 (hora de Madrid), las noches de domingo a jueves. */
   night_block?: boolean;
   /** Avisar también cuando queden 10 minutos. */
   warn_10?: boolean;
@@ -151,15 +151,18 @@ export function normalizeDevice(name: string): string {
 }
 
 /**
- * Si el bloqueo nocturno de este límite está activo ahora (de 0:00 a 8:00, hora de Madrid,
- * las mañanas de lunes a viernes), la hora en que acaba (ms); si no, 0.
+ * Si el bloqueo nocturno de este límite está activo ahora, la hora en que acaba (ms); si no, 0.
+ * Franja (hora de Madrid): de 23:30 a 8:00 las noches de domingo a jueves, es decir,
+ * de domingo a jueves desde las 23:30 y de lunes a viernes hasta las 8:00.
  */
 export function nightBlockUntil(limit: Limit, now: number = Date.now()): number {
   if (!limit.night_block) return 0;
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
-  const hour = Number(parts.hour), min = Number(parts.minute), sec = Number(parts.second);
-  if (hour >= 8 || parts.weekday === 'Sat' || parts.weekday === 'Sun') return 0;
-  return now + ((8 - hour) * 3600 - min * 60 - sec) * 1000;
+  const secs = Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second);
+  const day = parts.weekday;
+  if (secs < 8 * 3600 && day !== 'Sat' && day !== 'Sun') return now + (8 * 3600 - secs) * 1000;
+  if (secs >= 23 * 3600 + 30 * 60 && day !== 'Fri' && day !== 'Sat') return now + (32 * 3600 - secs) * 1000;
+  return 0;
 }

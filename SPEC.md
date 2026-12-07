@@ -42,8 +42,8 @@ El navegador del móvil se cubre desde la versión 0.6.0: la app lee la barra de
 - Uso previsto: límite de 0 minutos (siempre bloqueado) con **+10 minutos, 3 veces a la semana en total**.
 
 ### 2.2 ter Bloqueo nocturno (0.8.0)
-- Casilla por límite: «Bloquear de 0:00 a 8:00 (noches de domingo a jueves)». Bloquea de 0:00 a 8:00, hora de Madrid, las mañanas de lunes a viernes. Las noches de viernes y sábado no bloquea (fin de semana); la del domingo sí.
-- Evita el «efecto 00:00»: sin esto, el contador nuevo de medianoche regala otro límite entero esa misma noche.
+- Casilla por límite: «Bloquear de 23:30 a 8:00 (noches de domingo a jueves)». Bloquea de 23:30 a 8:00, hora de Madrid, las noches de domingo a jueves (hora de irse a dormir: 23:30, desde la 0.8.1; en la 0.8.0 empezaba a las 0:00). Las noches de viernes y sábado no bloquea (fin de semana); la del domingo sí.
+- Evita el «efecto 00:00» (el contador nuevo de medianoche regalaba otro límite entero esa misma noche) y marca la hora de dormir.
 - Mientras dura, el límite cuenta como agotado y no se ofrecen +5 ni +10. Lo calcula cada dispositivo con su reloj.
 - Activarlo es inmediato. Quitarlo pide la frase y el bloqueo sigue hasta las 8:00 del día siguiente (salvo en los 10 minutos de margen tras crear el límite).
 
@@ -196,3 +196,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-12-07 | Simplificación: el +10 semanal pasa a 3 usos por semana; el aviso de 10 minutos es automático en límites de 15 minutos o más (sin casilla); se quita el modo foco. Se mantiene el +5 diario. Samsung Internet se bloquea con un límite de 0 minutos. |
 | 2026-12-07 | Fuera las sugerencias de bajar límites del panel; se sustituyen por un análisis mensual de uso. El +10 se activa solo en los límites que se marquen (como hasta ahora). |
 | 2026-12-07 | Bloqueo nocturno por límite: de 0:00 a 8:00, las mañanas de lunes a viernes. Quitarlo espera hasta las 8:00 del día siguiente. Sustituye a la mejora pendiente de horarios por franjas, más sencillo. |
+| 2026-12-07 | El bloqueo nocturno empieza a las 23:30 (hora a la que quiere irse a dormir), no a las 0:00. |

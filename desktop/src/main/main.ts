@@ -111,7 +111,7 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
   const data = night
     ? {
       id: limit.id, title: `${limit.name}: bloqueado hasta las 8:00`,
-      detail: 'Bloqueo nocturno: de 0:00 a 8:00, de lunes a viernes.',
+      detail: 'Bloqueo nocturno: de 23:30 a 8:00, las noches de domingo a jueves.',
       resetsAt: null, extra: false,
     }
     : focused

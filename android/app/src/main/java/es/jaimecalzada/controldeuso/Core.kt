@@ -147,14 +147,20 @@ fun fmtDuration(totalSeconds: Int): String {
 
 fun fmtClock(millis: Long): String = SimpleDateFormat("HH:mm", Locale.US).format(Date(millis))
 
-/** Si el bloqueo nocturno está activo (0:00-8:00 de Madrid, mañanas de lunes a viernes), cuándo acaba (ms); si no, 0. */
+/**
+ * Si el bloqueo nocturno está activo, cuándo acaba (ms); si no, 0. Franja (hora de Madrid):
+ * de 23:30 a 8:00 las noches de domingo a jueves (de domingo a jueves desde las 23:30, de lunes a viernes hasta las 8:00).
+ */
 fun nightBlockUntil(limit: Limit, now: Long = System.currentTimeMillis()): Long {
     if (!limit.nightBlock) return 0L
     val c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Europe/Madrid"))
     c.timeInMillis = now
     val dow = c.get(java.util.Calendar.DAY_OF_WEEK)
-    if (dow == java.util.Calendar.SATURDAY || dow == java.util.Calendar.SUNDAY) return 0L
-    if (c.get(java.util.Calendar.HOUR_OF_DAY) >= 8) return 0L
+    val mins = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+    val morning = mins < 8 * 60 && dow != java.util.Calendar.SATURDAY && dow != java.util.Calendar.SUNDAY
+    val evening = mins >= 23 * 60 + 30 && dow != java.util.Calendar.FRIDAY && dow != java.util.Calendar.SATURDAY
+    if (!morning && !evening) return 0L
+    if (evening) c.add(java.util.Calendar.DAY_OF_MONTH, 1)
     c.set(java.util.Calendar.HOUR_OF_DAY, 8); c.set(java.util.Calendar.MINUTE, 0)
     c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0)
     return c.timeInMillis

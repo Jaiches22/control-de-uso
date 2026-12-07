@@ -31,7 +31,7 @@ async function update(type: 'status' | 'refresh'): Promise<void> {
   back.hidden = true;
   if (nightBlockUntil(limit) > 0) {
     $('title').textContent = `${limit.name}: bloqueado hasta las 8:00`;
-    $('detail').textContent = 'Bloqueo nocturno: de 0:00 a 8:00, de lunes a viernes.';
+    $('detail').textContent = 'Bloqueo nocturno: de 23:30 a 8:00, las noches de domingo a jueves.';
     $('reset').textContent = '';
     extra.replaceChildren();
     extraShown = false;
