@@ -15,7 +15,7 @@ export interface Limit {
   in_grace?: boolean;
   /** El +5 se puede pedir ahora mismo (permitido en este límite y aún no gastado hoy). */
   extra_available?: boolean;
-  /** +10 minutos una vez por semana (pensado para las categorías). */
+  /** +10 minutos, 3 veces por semana en total (pensado para las categorías). */
   allow_weekly_extra?: boolean;
   /** Avisar también cuando queden 10 minutos. */
   warn_10?: boolean;
@@ -30,7 +30,7 @@ export interface Limit {
   targets: Target[];
 }
 export interface Focus { ends_at: string; limit_ids: string[] }
-export interface State { day: string; server_time: string; resets_at: string; limits: Limit[]; focus?: Focus | null; extra_used_today?: boolean }
+export interface State { day: string; server_time: string; resets_at: string; limits: Limit[]; focus?: Focus | null; extra_used_today?: boolean; weekly_extras_left?: number }
 export interface PendingEntry { kind: Kind; value: string; seconds: number; day: string; also?: Key[] }
 export type Pending = Record<string, PendingEntry>;
 

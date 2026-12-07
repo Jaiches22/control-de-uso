@@ -28,7 +28,6 @@
   <nav>
     <button data-tab="today" aria-selected="true">Panel</button>
     <button data-tab="limits">Límites</button>
-    <button data-tab="focus">Modo foco</button>
     <button data-tab="perms">Permisos</button>
   </nav>
   <form id="login" class="card" hidden>
@@ -115,18 +114,12 @@
         <label class="check"><input id="cat_gambling" type="checkbox"> Webs de apuestas (lista pública de unas 280.000 webs)</label>
         <label class="check"><input id="cat_adult" type="checkbox"> Webs para adultos (lista pública de unas 950.000 webs)</label>
         <label class="check"><input id="extra" type="checkbox"> Permitir +5 minutos extra desde la pantalla de bloqueo (una vez al día en total)</label>
-        <label class="check"><input id="weeklyExtra" type="checkbox"> Permitir +10 minutos una vez a la semana desde la pantalla de bloqueo</label>
-        <label class="check"><input id="warn10" type="checkbox"> Avisarme también cuando queden 10 minutos (útil para partidas)</label>
+        <label class="check"><input id="weeklyExtra" type="checkbox"> Permitir +10 minutos desde la pantalla de bloqueo (3 veces a la semana en total)</label>
         <p class="muted" id="otherTargets"></p>
         <div class="row"><button class="primary" type="submit" id="save">Guardar</button><button type="button" id="cancelEdit" hidden>Cancelar edición</button></div>
       </form>
     </section>
 
-    <section id="tab-focus" hidden>
-      <p class="muted">Bloquea durante un rato los límites que elijas, en todos tus dispositivos a la vez.</p>
-      <p class="error" id="focusError"></p>
-      <div id="focus" class="card focusbox"></div>
-    </section>
 
     <section id="tab-perms" hidden>
       <div class="card perm">

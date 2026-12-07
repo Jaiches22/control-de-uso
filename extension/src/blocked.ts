@@ -1,5 +1,5 @@
 import { fmtClock, fmtDuration, inFocus } from '../../shared/core.ts';
-import { EXTRA_10_WEEK, mountExtraButton } from '../../shared/extra-button.ts';
+import { mountExtraButton, weeklyTexts } from '../../shared/extra-button.ts';
 import { $, send } from './lib/ui.ts';
 
 const params = new URLSearchParams(location.search);
@@ -59,7 +59,7 @@ async function update(type: 'status' | 'refresh'): Promise<void> {
     mountExtraButton(extra, async () => {
       await send({ type: 'grantWeeklyExtra', id: limit.id });
       if (originalIsWeb) location.href = original!; else await update('status');
-    }, EXTRA_10_WEEK);
+    }, weeklyTexts(st.state!.weekly_extras_left));
   } else if (!limit.extra_available && !limit.weekly_extra_available) {
     extra.replaceChildren();
     extraShown = false;

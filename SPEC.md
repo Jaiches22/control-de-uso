@@ -12,7 +12,7 @@ Este documento es la fuente de verdad. Si algo cambia, se actualiza aquí.
 | Portátil | Windows | Igual que el PC |
 | Móvil | Android (Samsung S23) | Apps (Instagram, YouTube oficiales, etc.) y webs abiertas en Brave (también Chrome) |
 
-El navegador del móvil se cubre desde la versión 0.6.0: la app lee la barra de direcciones de Brave (y de Chrome) con el servicio de accesibilidad y aplica todos los límites de webs y las categorías. Lo leído no sale del móvil, salvo el dominio y el tiempo, como en la extensión del ordenador. Otros navegadores y los navegadores dentro de otras apps (por ejemplo, el de Instagram) no se cubren.
+El navegador del móvil se cubre desde la versión 0.6.0: la app lee la barra de direcciones de Brave (y de Chrome) con el servicio de accesibilidad y aplica todos los límites de webs y las categorías. Lo leído no sale del móvil, salvo el dominio y el tiempo, como en la extensión del ordenador. Otros navegadores y los navegadores dentro de otras apps (por ejemplo, el de Instagram) no se cubren; un navegador que no se usa (Samsung Internet) se bloquea con un límite de 0 minutos sobre su paquete (`com.sec.android.app.sbrowser`).
 
 ## 2. Funciones
 
@@ -39,7 +39,7 @@ El navegador del móvil se cubre desde la versión 0.6.0: la app lee la barra de
 - Un dominio pertenece a una categoría si él o cualquiera de sus dominios padre está en la lista.
 - **Privacidad:** de las webs de una categoría solo se registra la categoría, nunca el dominio (ni en el uso, ni en las estadísticas, ni en los logos).
 - Solo webs: navegador del ordenador (extensión) y Brave/Chrome del móvil.
-- Uso previsto: límite de 0 minutos (siempre bloqueado) con **+10 minutos una vez a la semana**.
+- Uso previsto: límite de 0 minutos (siempre bloqueado) con **+10 minutos, 3 veces a la semana en total**.
 
 ### 2.3 YouTube Shorts
 - YouTube normal no se limita.
@@ -78,15 +78,15 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 - **Web:** redirección a una página propia de la extensión que indica qué límite se agotó y cuándo se reinicia.
 - **Apps de Windows:** ventana de aviso a pantalla completa y siempre encima mientras la app bloqueada esté en primer plano.
 - **Android:** pantalla de aviso superpuesta (overlay) y vuelta al inicio.
-- **Aviso previo:** notificación normal cuando queda 1 minuto. Opcional por límite (casilla «Avisarme también cuando queden 10 minutos»): otra a falta de 10 minutos, pensada para no empezar una partida que no se va a poder acabar. Activarla o quitarla se aplica al momento (no afloja el límite). Las dos ocupan la misma notificación, que se quita sola al agotarse el límite.
+- **Aviso previo:** notificación normal cuando queda 1 minuto. En los límites de 15 minutos o más, también a falta de 10 minutos (automático, sin casilla desde la 0.7.0), para no empezar una partida que no se va a poder acabar. Las dos ocupan la misma notificación, que se quita sola al agotarse el límite.
 - Los formularios de inicio de sesión tienen un botón para ver la contraseña.
 
 ## 5. Extras
 
-- **+10 minutos semanales:** como el +5, pero 10 minutos una vez a la semana (lunes a domingo, Europe/Madrid) en total entre todos los límites y dispositivos; valen hasta las 00:00 del día en que se piden. Se activa por límite (casilla «Permitir +10 minutos una vez a la semana») y activarlo en un límite existente entra en vigor a las 00:00. No se ofrece durante el modo foco. Si un límite tiene a la vez +5 y +10, la pantalla de bloqueo ofrece primero el +5.
+- **+10 minutos semanales:** como el +5, pero 10 minutos, **3 veces a la semana** (lunes a domingo, Europe/Madrid) en total entre todos los límites y dispositivos; valen hasta las 00:00 del día en que se piden y la pantalla de bloqueo dice cuántos quedan. Se activa por límite (casilla «Permitir +10 minutos desde la pantalla de bloqueo») y activarlo en un límite existente entra en vigor a las 00:00. No se ofrece durante el modo foco. Si un límite tiene a la vez +5 y +10, la pantalla de bloqueo ofrece primero el +5.
 - **+5 minutos:** solo aparece en la pantalla de bloqueo y solo en los límites marcados para ello en la configuración. Hay que mantener pulsado 5 s; después hay una cuenta atrás de 10 s cancelable. Una vez al día en total entre todos los dispositivos y todos los límites. Activar el +5 en un límite que ya existía entra en vigor a las 00:00 (regla anti-trampa). No se ofrece durante el modo foco.
 - **Sugerencia de bajar límites:** si la media de uso de un límite en los últimos 14 días completos está por debajo del 70 % del límite, se propone uno nuevo: la media más un 15 % de margen, redondeada al minuto. Aparece en la pantalla de Límites con «Bajar» y «No, gracias» (no vuelve a salir en 14 días). Solo para límites con al menos 14 días de vida.
-- **Modo foco:** bloquea los límites elegidos durante X minutos (1 a 720) en todos los dispositivos. No se puede cancelar ni acortar; sí ampliar o añadir límites.
+- **Modo foco:** quitado del panel en la 0.7.0 (no se usaba). El servidor y los motores lo siguen respetando por compatibilidad, pero ya no se puede iniciar.
 - **Exportar a CSV** todos los datos de uso (día, tipo, web o app, dispositivo, segundos), desde la pestaña Estadísticas de Windows y Android.
 - **Actualizaciones automáticas:** la app de Windows y la de Android consultan GitHub Releases. Windows se actualiza sola. Android avisa con una notificación y un botón «Actualizar» en la app, y pide confirmación al instalar (limitación del sistema). La extensión se instala sin empaquetar en una carpeta que gestiona la app de Windows, que la actualiza; la extensión se recarga sola al detectar una versión nueva.
 
@@ -126,7 +126,7 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 - Solo se cuenta con la pantalla encendida y desbloqueada. No se cuentan el lanzador, el teclado ni la interfaz del sistema.
 - **Shorts:** se busca en la pantalla de YouTube el reproductor de Shorts por sus identificadores internos (`reel_recycler`, `reel_player…`, `reel_watch…`). Es frágil por diseño; la pestaña Permisos muestra si se detecta y qué pistas se ven, para ajustarlo cuando YouTube cambie.
 - **Bloqueo:** aviso a pantalla completa unos segundos y vuelta al inicio. Si el límite es solo de Shorts, primero se pulsa «atrás» para salir de Shorts sin cerrar YouTube; si sigue en Shorts, se vuelve al inicio.
-- Notificación de aviso cuando queda 1 minuto (y a los 10 minutos, si el límite lo tiene activado). No hay notificación permanente (se quitó a petición propia: no aportaba nada).
+- Notificación de aviso cuando queda 1 minuto (y a los 10 minutos en los límites de 15 minutos o más). No hay notificación permanente (se quitó a petición propia: no aportaba nada).
 - Sincronización por consulta, sin conexión permanente: al cambiar de app, cada 30 s mientras hay uso, cada 15 s mientras la app en primer plano tiene límite, y al momento cuando se agota. Un bloqueo o un modo foco iniciado en otro dispositivo tarda como mucho 15 s en llegar al móvil.
 - Permisos que necesita: accesibilidad (con «Permitir ajustes restringidos», por instalarse fuera de Play Store), notificaciones y quedar sin restricción de batería. No necesita acceso a datos de uso ni permiso de superposición: el aviso lo dibuja el propio servicio de accesibilidad.
 - APK firmado siempre con la misma clave para que las actualizaciones se instalen encima. La clave vive en el secreto `ANDROID_KEYSTORE_BASE64` del repositorio.
@@ -183,3 +183,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-11-28 | Categorías de webs (apuestas y adultos) con listas públicas, comprobadas en local y sin registrar el dominio. +10 minutos una vez a la semana. El navegador del móvil (Brave, y Chrome) pasa a cubrirse con todos los límites de webs. |
 | 2026-11-29 | Aviso opcional de 10 minutos por límite. Uso por horas en el panel. Nombres de dispositivo unificados (Portatil → Portátil). YouTube normal sigue sin límite: lo usa también para aprender. |
 | 2026-12-02 | Revisión de seguridad mensual: sin vulnerabilidades en lo que llega a los dispositivos ni regresiones en el código nuevo; Electron 45.3 → 45.6 (parches de seguridad de Chromium). |
+| 2026-12-07 | Simplificación: el +10 semanal pasa a 3 usos por semana; el aviso de 10 minutos es automático en límites de 15 minutos o más (sin casilla); se quita el modo foco. Se mantiene el +5 diario. Samsung Internet se bloquea con un límite de 0 minutos. |

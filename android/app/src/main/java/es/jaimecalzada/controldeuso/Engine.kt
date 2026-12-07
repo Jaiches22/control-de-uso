@@ -211,7 +211,7 @@ object Engine {
                 val left = effectiveRemaining(limit, st, pending, today)
                 if (left <= 0) { if (blocked == null) blocked = limit; continue }
                 // Aviso opcional a falta de 10 minutos (el de 1 minuto lo sustituye: misma notificación por límite).
-                if (limit.warn10 && left in 61..600 && warnedIds.add(limit.id + ":10")) {
+                if (limit.dailySeconds >= 900 && left in 61..600 && warnedIds.add(limit.id + ":10")) {
                     host?.warn(limit.id, "Te quedan ${fmtDuration(left)} de ${limit.name} por hoy.")
                 }
                 if (left <= 60 && warnedIds.add(limit.id)) {

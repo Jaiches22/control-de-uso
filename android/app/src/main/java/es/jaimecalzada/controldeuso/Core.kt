@@ -46,6 +46,7 @@ class State(val json: JSONObject) {
         focusIds = if (ids == null) emptySet() else (0 until ids.length()).map { ids.getString(it) }.toSet()
     }
 
+    val weeklyExtrasLeft: Int get() = json.optInt("weekly_extras_left", 3)
     fun inFocus(limit: Limit, now: Long): Boolean = focusEndsAt > now && limit.id in focusIds
     val limits: List<Limit> = run {
         val arr = json.optJSONArray("limits") ?: JSONArray()

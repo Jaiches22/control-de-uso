@@ -300,7 +300,8 @@ class UsageService : AccessibilityService(), Engine.Host {
             addView(label(detail, 17f, light))
         }
         if (extra || weekly) {
-            val note = label(if (weekly) "Solo una vez a la semana entre todos tus dispositivos. Valen hasta las 00:00." else "Solo una vez al día entre todos tus dispositivos.", 14f, muted)
+            val left = Engine.state?.weeklyExtrasLeft ?: 3
+            val note = label(if (weekly) "Te ${if (left == 1) "queda 1" else "quedan $left"} de 3 esta semana, entre todos tus dispositivos. Valen hasta las 00:00." else "Solo una vez al día entre todos tus dispositivos.", 14f, muted)
             val hold = button(if (weekly) EXTRA_IDLE_10 else EXTRA_IDLE)
             wireExtraButton(hold, note, limit.id, weekly)
             val close = button("Cerrar")
@@ -359,7 +360,7 @@ class UsageService : AccessibilityService(), Engine.Host {
                     } else {
                         note.text = when (error.message) {
                             "extra_already_used" -> "El +5 de hoy ya está gastado."
-                            "weekly_extra_already_used" -> "El +10 de esta semana ya está gastado."
+                            "weekly_extra_already_used" -> "Ya has gastado los 3 extras de +10 de esta semana."
                             "extra_not_allowed" -> "Este límite no permite el extra ahora mismo."
                             else -> "No se pudo conceder: ${error.message}"
                         }

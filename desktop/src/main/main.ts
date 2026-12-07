@@ -130,7 +130,7 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
 const ERRORS: Record<string, string> = {
   target_in_use: 'Esa web o app ya está en otro límite.',
   extra_already_used: 'El +5 de hoy ya está gastado.',
-  weekly_extra_already_used: 'El +10 de esta semana ya está gastado.',
+  weekly_extra_already_used: 'Ya has gastado los 3 extras de +10 de esta semana.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
   focus_without_limits: 'Marca al menos un límite para el modo foco.',
   invalid_minutes: 'El foco dura entre 1 y 720 minutos.',

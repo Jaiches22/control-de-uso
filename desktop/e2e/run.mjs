@@ -241,18 +241,8 @@ try {
   assert.ok(entries.every((e) => e.kind === 'win_process'));
   console.log(`ok  estadísticas: notas.exe ${total('notas.exe')} s, brave.exe 0 s`);
 
-  // 7b. Modo foco desde el panel: bloquea una app a la que le queda tiempo.
   const up = await panel.evaluate(() => cdu.send({ type: 'upsertLimit', id: null, name: 'Notas', dailySeconds: 3600, allowExtra: false, targets: [{ kind: 'win_process', value: 'notas.exe' }] }));
   assert.ok(up.ok, JSON.stringify(up));
-  await panel.click('nav button[data-tab=focus]');
-  await panel.waitForFunction(() => [...document.querySelectorAll('#focus label')].some((l) => l.textContent.includes('Notas')));
-  await panel.evaluate(() => [...document.querySelectorAll('#focus label')].find((l) => l.textContent.includes('Notas')).querySelector('input').click());
-  await panel.click('#focusStart');
-  await panel.waitForFunction(() => document.querySelector('#focus').textContent.includes('Modo foco activo'));
-  setFg('notas.exe');
-  await overlay.waitForFunction(() => document.querySelector('#title').textContent.includes('modo foco'), { timeout: 8000 });
-  setFg(null);
-  console.log('ok  modo foco');
 
   // 7c. Exportar a CSV.
   await panel.click('nav button[data-tab=today]');

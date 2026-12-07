@@ -152,7 +152,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       const focused = st.state ? inFocus(l, st.state) : false;
       if (focused) notes.push(`En modo foco hasta las ${fmtClock(st.state!.focus!.ends_at)}.`);
       if (l.allow_extra && l.extra_from) notes.push('El +5 estará disponible a partir de las 00:00.');
-      if (l.allow_weekly_extra && l.weekly_extra_from) notes.push('El +10 semanal estará disponible a partir de las 00:00.');
+      if (l.allow_weekly_extra && l.weekly_extra_from) notes.push('El +10 estará disponible a partir de las 00:00.');
       const card = el('div', { className: 'card' }, [
         el('div', { className: 'row' }, [
           el('strong', { textContent: l.name }),
@@ -166,7 +166,7 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       if (suggested && suggested < l.daily_seconds) {
         const lower = el('button', { type: 'button', className: 'primary', textContent: `Bajar a ${fmtDuration(suggested)}` });
         lower.addEventListener('click', () => void act({
-          type: 'upsertLimit', id: l.id, name: l.name, dailySeconds: suggested, allowExtra: l.allow_extra, allowWeeklyExtra: l.allow_weekly_extra ?? false, warn10: l.warn_10 ?? false,
+          type: 'upsertLimit', id: l.id, name: l.name, dailySeconds: suggested, allowExtra: l.allow_extra, allowWeeklyExtra: l.allow_weekly_extra ?? false,
           targets: l.targets.filter((t) => !t.remove_on).map((t) => ({ kind: t.kind, value: t.value })),
         }));
         const no = el('button', { type: 'button', textContent: 'No, gracias' });
@@ -241,8 +241,6 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
     need<HTMLInputElement>('extra').checked = l?.allow_extra ?? false;
     const weekly = byId<HTMLInputElement>('weeklyExtra');
     if (weekly) weekly.checked = l?.allow_weekly_extra ?? false;
-    const warn10 = byId<HTMLInputElement>('warn10');
-    if (warn10) warn10.checked = l?.warn_10 ?? false;
     for (const id of CATEGORY_IDS) {
       const cb = byId<HTMLInputElement>(id);
       if (cb) cb.checked = active.some((t) => t.kind === 'special' && t.value === id);
@@ -322,7 +320,6 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       dailySeconds: seconds,
       allowExtra: need<HTMLInputElement>('extra').checked,
       allowWeeklyExtra: byId<HTMLInputElement>('weeklyExtra')?.checked ?? editing?.allow_weekly_extra ?? false,
-      warn10: byId<HTMLInputElement>('warn10')?.checked ?? editing?.warn_10 ?? false,
       targets,
     });
     if (ok) startEdit(null);

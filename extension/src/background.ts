@@ -197,7 +197,7 @@ async function tickInner(opts: TickOptions): Promise<void> {
       const left = effectiveRemaining(limit, state, pending, today);
       if (left <= 0) { exhausted = exhausted ?? limit; continue; }
       // Aviso opcional a falta de 10 minutos (mismo hueco de notificación: el de 1 minuto lo sustituye).
-      if (limit.warn_10 && left <= 600 && left > 60 && !warned.ids.includes(limit.id + ':10')) {
+      if (limit.daily_seconds >= 900 && left <= 600 && left > 60 && !warned.ids.includes(limit.id + ':10')) {
         warned.ids.push(limit.id + ':10');
         chrome.notifications.create(`aviso-${limit.id}-${today}`, {
           type: 'basic',
@@ -215,7 +215,7 @@ async function tickInner(opts: TickOptions): Promise<void> {
           message: `Te queda ${fmtDuration(left)} de ${limit.name} por hoy.`,
         });
       }
-      const ahead = limit.warn_10 && left > 600 && !warned.ids.includes(limit.id + ':10') ? left - 600
+      const ahead = limit.daily_seconds >= 900 && left > 600 && !warned.ids.includes(limit.id + ':10') ? left - 600
         : left > 60 && !warned.ids.includes(limit.id) ? left - 60 : left;
       nextWake = Math.min(nextWake, ahead);
     }
@@ -365,7 +365,7 @@ void setup();
 const ERRORS: Record<string, string> = {
   target_in_use: 'Esa web ya está en otro límite.',
   extra_already_used: 'El +5 de hoy ya está gastado.',
-  weekly_extra_already_used: 'El +10 de esta semana ya está gastado.',
+  weekly_extra_already_used: 'Ya has gastado los 3 extras de +10 de esta semana.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
   focus_without_limits: 'Marca al menos un límite para el modo foco.',
   invalid_minutes: 'El foco dura entre 1 y 720 minutos.',

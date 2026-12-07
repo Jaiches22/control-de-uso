@@ -17,6 +17,7 @@ const matches = (t, k) => t.kind === k.kind && (t.value === k.value || (t.kind =
 const state = () => ({
   day: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()),
   focus,
+  weekly_extras_left: 3 - weeklyGrants,
   server_time: new Date().toISOString(),
   resets_at: new Date(Date.now() + 3600_000).toISOString(),
   limits: limits.map((l) => ({ ...l, remaining_seconds: Math.max(l.daily_seconds - l.used_seconds, 0) })),
@@ -170,19 +171,6 @@ try {
   await site.waitForFunction(() => location.pathname === '/blocked.html', { timeout: 8000 });
   assert.equal(await site.$('button.extra'), null);
 
-  // 3c. Modo foco: bloquea un límite al que le queda tiempo de sobra.
-  const formulario = limits.find((l) => l.name === 'Formulario');
-  const f = await options.evaluate((m) => chrome.runtime.sendMessage(m), { type: 'startFocus', ids: [formulario.id], minutes: 30 });
-  assert.ok(f.ok, JSON.stringify(f));
-  const foco = await browser.newPage();
-  await foco.goto(`http://otro.prueba.test:${PORT}/x`).catch(() => undefined);
-  await foco.bringToFront();
-  await foco.waitForFunction(() => location.pathname === '/blocked.html', { timeout: 8000 });
-  await foco.waitForFunction(() => document.querySelector('#title').textContent.includes('modo foco'));
-  await foco.close();
-  await site.bringToFront();
-  console.log('ok  modo foco');
-
   // 3d. Categoría «adultos» siempre bloqueada (0 min) con +10 semanal; el dominio nunca se envía.
   const ra = await options.evaluate((m) => chrome.runtime.sendMessage(m), { type: 'upsertLimit', id: null, name: 'Adultos', dailySeconds: 0, allowExtra: false, allowWeeklyExtra: true, targets: [{ kind: 'special', value: 'cat_adult' }] });
   assert.ok(ra.ok, JSON.stringify(ra));
@@ -192,6 +180,7 @@ try {
   await adult.waitForFunction(() => location.pathname === '/blocked.html', { timeout: 8000 });
   await adult.waitForFunction(() => document.querySelector('#title').textContent.includes('Adultos: bloqueado'));
   await adult.waitForFunction(() => document.querySelector('button.extra')?.textContent.includes('+10'));
+  assert.ok((await adult.$eval('#extra', (e) => e.textContent)).includes('Te quedan 3 de 3'));
   const box10 = await (await adult.$('button.extra')).boundingBox();
   await adult.mouse.move(box10.x + box10.width / 2, box10.y + box10.height / 2);
   await adult.mouse.down(); await sleep(5400); await adult.mouse.up();

@@ -137,7 +137,7 @@ export class Engine {
         const left = effectiveRemaining(limit, this.state, data.pending, today);
         if (left <= 0) { blocked = blocked ?? limit; continue; }
         // Aviso opcional a falta de 10 minutos (el de 1 minuto lo sustituye: mismo hueco por límite).
-        if (limit.warn_10 && left <= 600 && left > 60 && !data.warned.ids.includes(limit.id + ':10')) {
+        if (limit.daily_seconds >= 900 && left <= 600 && left > 60 && !data.warned.ids.includes(limit.id + ':10')) {
           data.warned.ids.push(limit.id + ':10');
           this.d.notify(limit.id, `Te quedan ${fmtDuration(left)} de ${limit.name} por hoy.`);
         }
