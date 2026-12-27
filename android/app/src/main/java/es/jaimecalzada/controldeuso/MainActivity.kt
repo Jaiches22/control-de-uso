@@ -35,7 +35,9 @@ class MainActivity : Activity() {
         "invalid_daily_seconds" to "Los minutos tienen que estar entre 0 y 1440.",
         "Invalid login credentials" to "Email o contraseña incorrectos.",
         "extra_already_used" to "El +5 de hoy ya está gastado.",
-        "weekly_extra_already_used" to "Ya has gastado los 3 extras de +10 de esta semana.",
+        "weekly_extra_already_used" to "Ya has gastado los extras de esta semana de este límite.",
+        "invalid_extra_uses" to "Los usos a la semana tienen que estar entre 0 y 7.",
+        "invalid_extra_minutes" to "Los minutos de cada uso tienen que estar entre 1 y 120.",
         "extra_not_allowed" to "Este límite no permite el +5 ahora mismo.",
         "focus_without_limits" to "Marca al menos un límite para el modo foco.",
         "invalid_minutes" to "El foco dura entre 1 y 720 minutos.",
@@ -144,7 +146,8 @@ class MainActivity : Activity() {
                 .put("p_name", msg.getString("name"))
                 .put("p_daily_seconds", msg.getInt("dailySeconds"))
                 .put("p_allow_extra", msg.optBoolean("allowExtra"))
-                .put("p_allow_weekly_extra", if (msg.has("allowWeeklyExtra")) msg.optBoolean("allowWeeklyExtra") else JSONObject.NULL)
+                .put("p_extra_uses", if (msg.has("extraUses")) msg.optInt("extraUses") else JSONObject.NULL)
+                .put("p_extra_minutes", if (msg.has("extraMinutes")) msg.optInt("extraMinutes") else JSONObject.NULL)
                 .put("p_warn_10", if (msg.has("warn10")) msg.optBoolean("warn10") else JSONObject.NULL)
                 .put("p_night_block", if (msg.has("nightBlock")) msg.optBoolean("nightBlock") else JSONObject.NULL)
                 .put("p_targets", msg.getJSONArray("targets")))

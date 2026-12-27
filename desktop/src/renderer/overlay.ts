@@ -1,7 +1,10 @@
 import { fmtDuration } from '../../../shared/core.ts';
-import { mountExtraButton } from '../../../shared/extra-button.ts';
+import { mountExtraButton, weeklyTexts } from '../../../shared/extra-button.ts';
 
-interface OverlayData { id: string; title: string; detail: string; resetsAt: string | null; extra: boolean }
+interface OverlayData {
+  id: string; title: string; detail: string; resetsAt: string | null; extra: boolean;
+  weekly?: { minutes: number; left: number; total: number } | null;
+}
 declare const cdu: {
   onOverlay: (cb: (d: OverlayData) => void) => void;
   send: (msg: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
@@ -27,6 +30,11 @@ cdu.onOverlay((d) => {
       const res = await cdu.send({ type: 'grantExtra', id: d.id });
       if (!res.ok) throw new Error(res.error);
     });
+  } else if (d.weekly) {
+    mountExtraButton(extra, async () => {
+      const res = await cdu.send({ type: 'grantWeeklyExtra', id: d.id });
+      if (!res.ok) throw new Error(res.error);
+    }, weeklyTexts(d.weekly.minutes, d.weekly.left, d.weekly.total));
   } else {
     extra.replaceChildren();
   }

@@ -9,11 +9,6 @@ export const EXTRA_5: ExtraTexts = {
   note: 'Solo una vez al día entre todos tus dispositivos.',
   countdown: (s) => `+5 minutos en ${s} s · toca para cancelar`,
 };
-export const EXTRA_10_WEEK: ExtraTexts = {
-  idle: 'Mantén pulsado 5 s para +10 minutos',
-  note: '3 veces a la semana entre todos tus dispositivos. Valen hasta las 00:00.',
-  countdown: (s) => `+10 minutos en ${s} s · toca para cancelar`,
-};
 
 export function mountExtraButton(box: HTMLElement, grant: () => Promise<void>, texts: ExtraTexts = EXTRA_5): void {
   box.replaceChildren();
@@ -82,8 +77,11 @@ export function mountExtraButton(box: HTMLElement, grant: () => Promise<void>, t
   btn.addEventListener('contextmenu', (ev) => ev.preventDefault());
 }
 
-/** Texto del +10 semanal con los usos que quedan esta semana. */
-export function weeklyTexts(left: number | undefined): ExtraTexts {
-  if (left === undefined) return EXTRA_10_WEEK;
-  return { ...EXTRA_10_WEEK, note: `Te ${left === 1 ? 'queda 1' : `quedan ${left}`} de 3 esta semana, entre todos tus dispositivos. Valen hasta las 00:00.` };
+/** Textos del extra semanal de un límite: +M minutos, quedan k de N esta semana. */
+export function weeklyTexts(minutes: number, left: number, total: number): ExtraTexts {
+  return {
+    idle: `Mantén pulsado 5 s para +${minutes} minutos`,
+    note: `Te ${left === 1 ? 'queda 1' : `quedan ${left}`} de ${total} esta semana para este límite. Valen hasta las 00:00.`,
+    countdown: (s) => `+${minutes} minutos en ${s} s · toca para cancelar`,
+  };
 }

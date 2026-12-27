@@ -152,7 +152,12 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       const focused = st.state ? inFocus(l, st.state) : false;
       if (focused) notes.push(`En modo foco hasta las ${fmtClock(st.state!.focus!.ends_at)}.`);
       if (l.allow_extra && l.extra_from) notes.push('El +5 estará disponible a partir de las 00:00.');
-      if (l.allow_weekly_extra && l.weekly_extra_from) notes.push('El +10 estará disponible a partir de las 00:00.');
+      if ((l.weekly_extra_uses ?? 0) > 0) {
+        notes.push(`Extras: ${l.weekly_extra_uses} a la semana de ${l.weekly_extra_minutes} min (te quedan ${l.weekly_extras_left ?? 0}).`);
+      }
+      if (l.pending_weekly_extra_uses != null || l.pending_weekly_extra_minutes != null) {
+        notes.push(`Desde las 00:00, extras: ${l.pending_weekly_extra_uses ?? l.weekly_extra_uses} a la semana de ${l.pending_weekly_extra_minutes ?? l.weekly_extra_minutes} min.`);
+      }
       if (l.night_block) notes.push('Bloqueado de 23:30 a 8:00 (noches de domingo a jueves).');
       const card = el('div', { className: 'card' }, [
         el('div', { className: 'row' }, [
@@ -225,8 +230,10 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
     need<HTMLInputElement>('domains').value = values('domain').join(', ');
     need<HTMLInputElement>('shorts').checked = active.some(isShorts);
     need<HTMLInputElement>('extra').checked = l?.allow_extra ?? false;
-    const weekly = byId<HTMLInputElement>('weeklyExtra');
-    if (weekly) weekly.checked = l?.allow_weekly_extra ?? false;
+    const uses = byId<HTMLInputElement>('extraUses');
+    if (uses) uses.value = String(l?.pending_weekly_extra_uses ?? l?.weekly_extra_uses ?? 0);
+    const mins = byId<HTMLInputElement>('extraMinutes');
+    if (mins) mins.value = String(l?.pending_weekly_extra_minutes ?? l?.weekly_extra_minutes ?? 10);
     const night = byId<HTMLInputElement>('nightBlock');
     if (night) night.checked = l?.night_block ?? false;
     for (const id of CATEGORY_IDS) {
@@ -295,6 +302,24 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
     if (!Number.isFinite(minutes) || minutes < 0 || minutes > 1440) return showError('Los minutos tienen que estar entre 0 y 1440.');
 
     const seconds = Math.round(minutes * 60);
+    const num = (id: string, fallback: number) => {
+      const v = byId<HTMLInputElement>(id)?.value.trim();
+      return v ? Number(v) : fallback;
+    };
+    const extraUses = num('extraUses', editing?.pending_weekly_extra_uses ?? editing?.weekly_extra_uses ?? 0);
+    const extraMinutes = num('extraMinutes', editing?.pending_weekly_extra_minutes ?? editing?.weekly_extra_minutes ?? 10);
+    if (!Number.isInteger(extraUses) || extraUses < 0 || extraUses > 7) return showError('Los usos a la semana tienen que estar entre 0 y 7.');
+    if (extraUses > 0 && (!Number.isInteger(extraMinutes) || extraMinutes < 1 || extraMinutes > 120)) {
+      return showError('Los minutos de cada uso tienen que estar entre 1 y 120.');
+    }
+    if (editing && !editing.in_grace) {
+      const curUses = editing.pending_weekly_extra_uses ?? editing.weekly_extra_uses ?? 0;
+      const curMins = editing.pending_weekly_extra_minutes ?? editing.weekly_extra_minutes ?? 10;
+      const more = extraUses > curUses || (extraUses > 0 && extraMinutes > curMins);
+      if (more && !(await confirmByTyping(`Subir los extras de «${editing.name}» a ${extraUses} a la semana de ${extraMinutes} minutos`))) {
+        return;
+      }
+    }
     const nightOff = editing && !editing.in_grace && editing.night_block && !(byId<HTMLInputElement>('nightBlock')?.checked ?? true);
     if (nightOff && !(await confirmByTyping(`Quitar el bloqueo nocturno de «${editing!.name}» (seguirá hasta mañana a las 8:00)`))) {
       return;
@@ -311,7 +336,8 @@ export function initLimitsUI<S extends LimitsStatus>(opts: LimitsOptions<S>): { 
       name: need<HTMLInputElement>('name').value.trim(),
       dailySeconds: seconds,
       allowExtra: need<HTMLInputElement>('extra').checked,
-      allowWeeklyExtra: byId<HTMLInputElement>('weeklyExtra')?.checked ?? editing?.allow_weekly_extra ?? false,
+      extraUses,
+      extraMinutes: Number.isInteger(extraMinutes) && extraMinutes >= 1 && extraMinutes <= 120 ? extraMinutes : 10,
       nightBlock: byId<HTMLInputElement>('nightBlock')?.checked ?? editing?.night_block ?? false,
       targets,
     });

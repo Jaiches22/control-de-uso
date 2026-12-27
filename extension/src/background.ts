@@ -365,7 +365,9 @@ void setup();
 const ERRORS: Record<string, string> = {
   target_in_use: 'Esa web ya está en otro límite.',
   extra_already_used: 'El +5 de hoy ya está gastado.',
-  weekly_extra_already_used: 'Ya has gastado los 3 extras de +10 de esta semana.',
+  weekly_extra_already_used: 'Ya has gastado los extras de esta semana de este límite.',
+  invalid_extra_uses: 'Los usos a la semana tienen que estar entre 0 y 7.',
+  invalid_extra_minutes: 'Los minutos de cada uso tienen que estar entre 1 y 120.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
   focus_without_limits: 'Marca al menos un límite para el modo foco.',
   invalid_minutes: 'El foco dura entre 1 y 720 minutos.',
@@ -405,7 +407,7 @@ type Msg =
   | { type: 'status' }
   | { type: 'refresh' }
   | { type: 'login'; email: string; password: string; device: string }
-  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; allowWeeklyExtra?: boolean; warn10?: boolean; nightBlock?: boolean; targets: Key[] }
+  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; extraUses?: number; extraMinutes?: number; warn10?: boolean; nightBlock?: boolean; targets: Key[] }
   | { type: 'deleteLimit'; id: string }
   | { type: 'cancelPending'; id: string }
   | { type: 'snoozeSuggestion'; id: string }
@@ -433,7 +435,7 @@ async function handle(msg: Msg) {
     case 'upsertLimit':
       await saveState(await rpc('upsert_limit', {
         p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds,
-        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_allow_weekly_extra: msg.allowWeeklyExtra ?? null, p_warn_10: msg.warn10 ?? null, p_night_block: msg.nightBlock ?? null,
+        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_extra_uses: msg.extraUses ?? null, p_extra_minutes: msg.extraMinutes ?? null, p_warn_10: msg.warn10 ?? null, p_night_block: msg.nightBlock ?? null,
       }));
       return status();
     case 'deleteLimit':

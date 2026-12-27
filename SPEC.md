@@ -39,7 +39,7 @@ El navegador del móvil se cubre desde la versión 0.6.0: la app lee la barra de
 - Un dominio pertenece a una categoría si él o cualquiera de sus dominios padre está en la lista.
 - **Privacidad:** de las webs de una categoría solo se registra la categoría, nunca el dominio (ni en el uso, ni en las estadísticas, ni en los logos).
 - Solo webs: navegador del ordenador (extensión) y Brave/Chrome del móvil.
-- Uso previsto: límite de 0 minutos (siempre bloqueado) con **+10 minutos, 3 veces a la semana en total**.
+- Uso previsto: límite de 0 minutos (siempre bloqueado) con extras semanales configurables (por ejemplo, 3 usos de 20 minutos).
 
 ### 2.2 ter Bloqueo nocturno (0.8.0)
 - Casilla por límite: «Bloquear de 23:30 a 8:00 (noches de domingo a jueves)». Bloquea de 23:30 a 8:00, hora de Madrid, las noches de domingo a jueves (hora de irse a dormir: 23:30, desde la 0.8.1; en la 0.8.0 empezaba a las 0:00). Las noches de viernes y sábado no bloquea (fin de semana); la del domingo sí.
@@ -89,7 +89,7 @@ No existe botón de pausa ni forma de desactivar el bloqueo desde la interfaz.
 
 ## 5. Extras
 
-- **+10 minutos semanales:** como el +5, pero 10 minutos, **3 veces a la semana** (lunes a domingo, Europe/Madrid) en total entre todos los límites y dispositivos; valen hasta las 00:00 del día en que se piden y la pantalla de bloqueo dice cuántos quedan. Se activa por límite (casilla «Permitir +10 minutos desde la pantalla de bloqueo») y activarlo en un límite existente entra en vigor a las 00:00. No se ofrece durante el modo foco. Si un límite tiene a la vez +5 y +10, la pantalla de bloqueo ofrece primero el +5.
+- **Extras semanales (0.9.0):** cada límite configura los suyos: «Extras a la semana: N usos de M minutos» (N de 0 a 7, 0 = sin extras; M de 1 a 120). Se piden desde la pantalla de bloqueo (extensión, móvil y Windows) con la misma pulsación larga y cuenta atrás que el +5; valen hasta las 00:00 del día en que se piden y la pantalla dice cuántos quedan esa semana (lunes a domingo, Europe/Madrid) para ese límite. Bajar usos o minutos es inmediato; subirlos pide la frase y entra en vigor a las 00:00 (salvo en los 10 minutos de margen al crear el límite). Sustituye al +10 fijo (3 usos de 10 minutos compartidos). Si un límite tiene a la vez +5 y extras semanales, la pantalla de bloqueo ofrece primero el +5.
 - **+5 minutos:** solo aparece en la pantalla de bloqueo y solo en los límites marcados para ello en la configuración. Hay que mantener pulsado 5 s; después hay una cuenta atrás de 10 s cancelable. Una vez al día en total entre todos los dispositivos y todos los límites. Activar el +5 en un límite que ya existía entra en vigor a las 00:00 (regla anti-trampa). No se ofrece durante el modo foco.
 - **Sugerencia de bajar límites:** quitada del panel en la 0.7.1 (a petición propia). En su lugar, un análisis mensual de uso con propuestas de mejora (tarea programada, ver «Revisiones automáticas» en el apartado de Seguridad).
 - **Modo foco:** quitado del panel en la 0.7.0 (no se usaba). El servidor y los motores lo siguen respetando por compatibilidad, pero ya no se puede iniciar.
@@ -197,3 +197,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-12-07 | Fuera las sugerencias de bajar límites del panel; se sustituyen por un análisis mensual de uso. El +10 se activa solo en los límites que se marquen (como hasta ahora). |
 | 2026-12-07 | Bloqueo nocturno por límite: de 0:00 a 8:00, las mañanas de lunes a viernes. Quitarlo espera hasta las 8:00 del día siguiente. Sustituye a la mejora pendiente de horarios por franjas, más sencillo. |
 | 2026-12-07 | El bloqueo nocturno empieza a las 23:30 (hora a la que quiere irse a dormir), no a las 0:00. |
+| 2026-12-28 | Extras semanales configurables por límite (N usos de M minutos) en lugar del +10 fijo de 3×10 compartido. El +5 diario se mantiene. |

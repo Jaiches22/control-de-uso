@@ -104,7 +104,10 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
   }
   const focused = !!state && inFocus(limit, state);
   const night = nightBlockUntil(limit) > 0;
-  const key = `${limit.id}|${display.id}|${fg?.exe}|${focused}|${night}|${!!limit.extra_available}`;
+  const weekly = !night && !focused && !limit.extra_available && !!limit.weekly_extra_available
+    ? { minutes: limit.weekly_extra_minutes ?? 10, left: limit.weekly_extras_left ?? 0, total: limit.weekly_extra_uses ?? 0 }
+    : null;
+  const key = `${limit.id}|${display.id}|${fg?.exe}|${focused}|${night}|${!!limit.extra_available}|${weekly?.left ?? '-'}`;
   if (key === overlayKey) return;
   overlayKey = key;
   const win = ensureOverlay();
@@ -123,7 +126,7 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
     : {
       id: limit.id, title: `Se acabó ${limit.name} por hoy`,
       detail: `Has gastado tu tiempo de hoy (${fmtDuration(limit.daily_seconds)}) entre todos tus dispositivos.`,
-      resetsAt: state?.resets_at ?? null, extra: !!limit.extra_available,
+      resetsAt: state?.resets_at ?? null, extra: !!limit.extra_available, weekly,
     };
   const send = () => win.webContents.send('overlay', data);
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send); else send();
@@ -137,7 +140,9 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
 const ERRORS: Record<string, string> = {
   target_in_use: 'Esa web o app ya está en otro límite.',
   extra_already_used: 'El +5 de hoy ya está gastado.',
-  weekly_extra_already_used: 'Ya has gastado los 3 extras de +10 de esta semana.',
+  weekly_extra_already_used: 'Ya has gastado los extras de esta semana de este límite.',
+  invalid_extra_uses: 'Los usos a la semana tienen que estar entre 0 y 7.',
+  invalid_extra_minutes: 'Los minutos de cada uso tienen que estar entre 1 y 120.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
   focus_without_limits: 'Marca al menos un límite para el modo foco.',
   invalid_minutes: 'El foco dura entre 1 y 720 minutos.',
@@ -207,7 +212,8 @@ function registerIpc(sb: SupabaseClient): void {
       case 'upsertLimit':
         await engine.call('upsert_limit', {
           p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds, p_allow_extra: msg.allowExtra, p_targets: msg.targets,
-          p_allow_weekly_extra: msg.allowWeeklyExtra ?? null,
+          p_extra_uses: msg.extraUses ?? null,
+          p_extra_minutes: msg.extraMinutes ?? null,
           p_warn_10: msg.warn10 ?? null,
           p_night_block: msg.nightBlock ?? null,
         });
@@ -216,6 +222,7 @@ function registerIpc(sb: SupabaseClient): void {
       case 'cancelPending': await engine.call('cancel_pending', { p_id: msg.id }); return status(sb);
       case 'snoozeSuggestion': await engine.call('snooze_suggestion', { p_id: msg.id }); return status(sb);
       case 'grantExtra': await engine.call('grant_extra', { p_limit_id: msg.id, p_device: engine.device ?? '?' }); return status(sb);
+      case 'grantWeeklyExtra': await engine.call('grant_weekly_extra', { p_limit_id: msg.id, p_device: engine.device ?? '?' }); return status(sb);
       case 'startFocus': await engine.call('start_focus', { p_limit_ids: msg.ids, p_minutes: msg.minutes }); return status(sb);
       case 'exportCsv': {
         const { data, error } = await sb.rpc('export_usage_csv');

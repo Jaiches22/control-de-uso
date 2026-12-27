@@ -61,3 +61,7 @@ button.extra { margin-top: 18px; padding: 12px 18px; touch-action: none; user-se
 .today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .today-grid .card { margin: 0; }
 @media (max-width: 600px) { .filters .sep { display: none; } }
+
+/* Extras semanales del formulario: dos números en línea */
+label.extras { display: block; margin: 8px 0; }
+label.extras input[type="number"] { width: 4.5em; display: inline-block; margin: 0 4px; }
