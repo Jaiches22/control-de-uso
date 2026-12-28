@@ -22,6 +22,9 @@ data class Limit(
     val weeklyExtraAvailable: Boolean,
     val warn10: Boolean = false,
     val nightBlock: Boolean = false,
+    val weeklyExtraMinutes: Int = 10,
+    val weeklyExtraUses: Int = 0,
+    val weeklyExtrasLeft: Int = 0,
     val targets: List<Key>,
 ) {
     fun matches(keys: List<Key>): Boolean = targets.any { t -> keys.any { k -> targetMatches(t, k) } }
@@ -47,7 +50,6 @@ class State(val json: JSONObject) {
         focusIds = if (ids == null) emptySet() else (0 until ids.length()).map { ids.getString(it) }.toSet()
     }
 
-    val weeklyExtrasLeft: Int get() = json.optInt("weekly_extras_left", 3)
     fun inFocus(limit: Limit, now: Long): Boolean = focusEndsAt > now && limit.id in focusIds
     val limits: List<Limit> = run {
         val arr = json.optJSONArray("limits") ?: JSONArray()
@@ -63,6 +65,9 @@ class State(val json: JSONObject) {
                 weeklyExtraAvailable = o.optBoolean("weekly_extra_available", false),
                 warn10 = o.optBoolean("warn_10", false),
                 nightBlock = o.optBoolean("night_block", false),
+                weeklyExtraMinutes = o.optInt("weekly_extra_minutes", 10),
+                weeklyExtraUses = o.optInt("weekly_extra_uses", 0),
+                weeklyExtrasLeft = o.optInt("weekly_extras_left", 0),
                 targets = (0 until ts.length()).map { j ->
                     val t = ts.getJSONObject(j)
                     Key(t.getString("kind"), t.getString("value"))

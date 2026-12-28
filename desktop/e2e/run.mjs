@@ -17,6 +17,7 @@ let seq = 0;
 const statsCalls = [];
 let focus = null;
 let extraGrants = 0;
+let weeklyGrants = 0;
 const matches = (t, k) => t.kind === k.kind && (t.value === k.value || (t.kind === 'domain' && k.value.endsWith('.' + t.value)));
 const state = () => ({
   day: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()),
@@ -31,6 +32,11 @@ const rpc = {
       const keys = [{ kind: e.kind, value: e.value }, ...(e.also ?? [])];
       for (const l of limits) if (l.targets.some((t) => keys.some((k) => matches(t, k)))) l.used_seconds += e.seconds;
     }
+    return state();
+  },
+  grant_weekly_extra: ({ p_limit_id }) => {
+    const l = limits.find((x) => x.id === p_limit_id);
+    l.daily_seconds += l.weekly_extra_minutes * 60; l.weekly_extras_left--; l.weekly_extra_available = l.weekly_extras_left > 0; weeklyGrants++;
     return state();
   },
   grant_extra: ({ p_limit_id }) => {
@@ -220,6 +226,26 @@ try {
   await sleep(1800);
   assert.equal(await visible(), 'visible');
   assert.equal(await overlay.$('button.extra'), null);
+
+  // 5c. Extra semanal configurable (2 usos de 15 min) desde el aviso de Windows.
+  Object.assign(limits[0], { weekly_extra_available: true, weekly_extra_uses: 2, weekly_extra_minutes: 15, weekly_extras_left: 2 });
+  await panel.evaluate(() => cdu.send({ type: 'refresh' }));
+  await overlay.waitForFunction(() => document.querySelector('button.extra')?.textContent.includes('+15'), { timeout: 10000 });
+  assert.ok((await overlay.$eval('#extra', (e) => e.textContent)).includes('Te quedan 2 de 2'));
+  const wbox = await (await overlay.$('button.extra')).boundingBox();
+  await overlay.mouse.move(wbox.x + wbox.width / 2, wbox.y + wbox.height / 2);
+  await overlay.mouse.down(); await sleep(5400); await overlay.mouse.up();
+  const t2 = Date.now();
+  while (weeklyGrants === 0 && Date.now() - t2 < 15000) await sleep(300);
+  assert.equal(weeklyGrants, 1);
+  assert.equal(limits[0].daily_seconds, 900);
+  await sleep(1800);
+  assert.equal(await visible(), 'hidden');
+  limits[0].daily_seconds = 0; limits[0].weekly_extra_available = false;
+  await panel.evaluate(() => cdu.send({ type: 'refresh' }));
+  await sleep(1800);
+  assert.equal(await visible(), 'visible');
+  console.log('ok  extra semanal de +15 desde el aviso de Windows');
 
   // 6. Al cambiar a otra app el aviso se quita; al volver, reaparece.
   setFg('notas.exe');

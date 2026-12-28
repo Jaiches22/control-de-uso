@@ -6,7 +6,7 @@ permissions:
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'cambios/**']
     paths: ['android/**', 'shared/**', '.github/workflows/android-check.yml']
 
 jobs:

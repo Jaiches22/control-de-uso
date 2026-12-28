@@ -43,7 +43,6 @@ class UsageService : AccessibilityService(), Engine.Host {
         private const val EXTRA_HOLD_MS = 5_000L
         private const val EXTRA_COUNTDOWN_S = 10
         private const val EXTRA_IDLE = "Mantén pulsado 5 s para +5 minutos"
-        private const val EXTRA_IDLE_10 = "Mantén pulsado 5 s para +10 minutos"
         private const val MAX_NODES = 900
         // Identificadores de vista del reproductor de Shorts (YouTube los llama "reel" por dentro).
         private val SHORTS_PREFIXES = listOf("reel_recycler", "reel_player", "reel_watch")
@@ -289,7 +288,7 @@ class UsageService : AccessibilityService(), Engine.Host {
 
     private fun showOverlay(limit: Limit, title: String, detail: String, extra: Boolean, weekly: Boolean = false) {
         // Si ya se está mostrando este mismo aviso, no se rehace (se perdería una pulsación larga en curso).
-        val key = "${limit.id}|$title|$extra|$weekly"
+        val key = "${limit.id}|$title|$extra|$weekly|${limit.weeklyExtrasLeft}"
         if (overlay != null && overlayKey == key) return
         removeOverlay()
         val light = Color.parseColor("#F3F4F6")
@@ -302,10 +301,10 @@ class UsageService : AccessibilityService(), Engine.Host {
             addView(label(detail, 17f, light))
         }
         if (extra || weekly) {
-            val left = Engine.state?.weeklyExtrasLeft ?: 3
-            val note = label(if (weekly) "Te ${if (left == 1) "queda 1" else "quedan $left"} de 3 esta semana, entre todos tus dispositivos. Valen hasta las 00:00." else "Solo una vez al día entre todos tus dispositivos.", 14f, muted)
-            val hold = button(if (weekly) EXTRA_IDLE_10 else EXTRA_IDLE)
-            wireExtraButton(hold, note, limit.id, weekly)
+            val left = limit.weeklyExtrasLeft
+            val note = label(if (weekly) "Te ${if (left == 1) "queda 1" else "quedan $left"} de ${limit.weeklyExtraUses} esta semana para este límite. Valen hasta las 00:00." else "Solo una vez al día entre todos tus dispositivos.", 14f, muted)
+            val hold = button(if (weekly) "Mantén pulsado 5 s para +${limit.weeklyExtraMinutes} minutos" else EXTRA_IDLE)
+            wireExtraButton(hold, note, limit.id, weekly, limit.weeklyExtraMinutes)
             val close = button("Cerrar")
             close.setOnClickListener { removeOverlay() }
             box.addView(hold)
@@ -331,9 +330,9 @@ class UsageService : AccessibilityService(), Engine.Host {
 
     /** +5 minutos: mantener pulsado 5 s y después una cuenta atrás de 10 s que se cancela tocando. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun wireExtraButton(btn: Button, note: TextView, limitId: String, weekly: Boolean) {
-        val idle = if (weekly) EXTRA_IDLE_10 else EXTRA_IDLE
-        val minutes = if (weekly) 10 else 5
+    private fun wireExtraButton(btn: Button, note: TextView, limitId: String, weekly: Boolean, weeklyMinutes: Int = 10) {
+        val minutes = if (weekly) weeklyMinutes else 5
+        val idle = if (weekly) "Mantén pulsado 5 s para +$minutes minutos" else EXTRA_IDLE
         var phase = 0 // 0 = en reposo, 1 = pulsando, 2 = cuenta atrás, 3 = concediendo
         var startedAt = 0L
         var left = 0
@@ -362,7 +361,7 @@ class UsageService : AccessibilityService(), Engine.Host {
                     } else {
                         note.text = when (error.message) {
                             "extra_already_used" -> "El +5 de hoy ya está gastado."
-                            "weekly_extra_already_used" -> "Ya has gastado los 3 extras de +10 de esta semana."
+                            "weekly_extra_already_used" -> "Ya has gastado los extras de esta semana de este límite."
                             "extra_not_allowed" -> "Este límite no permite el extra ahora mismo."
                             else -> "No se pudo conceder: ${error.message}"
                         }

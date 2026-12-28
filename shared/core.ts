@@ -23,6 +23,12 @@ export interface Limit {
   warn_10?: boolean;
   weekly_extra_available?: boolean;
   weekly_extra_from?: string | null;
+  /** Extras semanales del límite: N usos a la semana de M minutos (0 usos = sin extras). */
+  weekly_extra_uses?: number;
+  weekly_extra_minutes?: number;
+  pending_weekly_extra_uses?: number | null;
+  pending_weekly_extra_minutes?: number | null;
+  weekly_extras_left?: number;
   extra_from?: string | null;
   /** Propuesta de límite más bajo, si la media de 2 semanas queda claramente por debajo. */
   suggested_daily_seconds?: number | null;

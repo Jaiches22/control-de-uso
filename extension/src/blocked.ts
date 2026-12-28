@@ -67,7 +67,7 @@ async function update(type: 'status' | 'refresh'): Promise<void> {
     mountExtraButton(extra, async () => {
       await send({ type: 'grantWeeklyExtra', id: limit.id });
       if (originalIsWeb) location.href = original!; else await update('status');
-    }, weeklyTexts(st.state!.weekly_extras_left));
+    }, weeklyTexts(limit.weekly_extra_minutes ?? 10, limit.weekly_extras_left ?? 0, limit.weekly_extra_uses ?? 0));
   } else if (!limit.extra_available && !limit.weekly_extra_available) {
     extra.replaceChildren();
     extraShown = false;

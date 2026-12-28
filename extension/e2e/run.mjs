@@ -17,7 +17,6 @@ const matches = (t, k) => t.kind === k.kind && (t.value === k.value || (t.kind =
 const state = () => ({
   day: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()),
   focus,
-  weekly_extras_left: 3 - weeklyGrants,
   server_time: new Date().toISOString(),
   resets_at: new Date(Date.now() + 3600_000).toISOString(),
   limits: limits.map((l) => ({ ...l, remaining_seconds: Math.max(l.daily_seconds - l.used_seconds, 0) })),
@@ -42,13 +41,15 @@ const rpc = {
   },
   grant_weekly_extra: ({ p_limit_id }) => {
     const l = limits.find((x) => x.id === p_limit_id);
-    l.daily_seconds += 600; l.weekly_extra_available = false; weeklyGrants++;
+    l.daily_seconds += l.weekly_extra_minutes * 60; weeklyGrants++;
+    l.weekly_extras_left = l.weekly_extra_uses - weeklyGrants; l.weekly_extra_available = l.weekly_extras_left > 0;
     return state();
   },
-  upsert_limit: ({ p_name, p_daily_seconds, p_allow_extra, p_targets, p_allow_weekly_extra }) => {
+  upsert_limit: ({ p_name, p_daily_seconds, p_allow_extra, p_targets, p_extra_uses, p_extra_minutes }) => {
     limits.push({
       id: `l${++seq}`, name: p_name, daily_seconds: p_daily_seconds, used_seconds: 0, allow_extra: p_allow_extra, extra_available: p_allow_extra,
-      allow_weekly_extra: !!p_allow_weekly_extra, weekly_extra_available: !!p_allow_weekly_extra,
+      weekly_extra_uses: p_extra_uses ?? 0, weekly_extra_minutes: p_extra_minutes ?? 10, weekly_extras_left: p_extra_uses ?? 0,
+      weekly_extra_available: (p_extra_uses ?? 0) > 0,
       pending_daily_seconds: null, pending_delete: false, pending_effective: null,
       targets: p_targets.map((t) => ({ ...t, remove_on: null })),
     });
@@ -172,15 +173,15 @@ try {
   assert.equal(await site.$('button.extra'), null);
 
   // 3d. Categoría «adultos» siempre bloqueada (0 min) con +10 semanal; el dominio nunca se envía.
-  const ra = await options.evaluate((m) => chrome.runtime.sendMessage(m), { type: 'upsertLimit', id: null, name: 'Adultos', dailySeconds: 0, allowExtra: false, allowWeeklyExtra: true, targets: [{ kind: 'special', value: 'cat_adult' }] });
+  const ra = await options.evaluate((m) => chrome.runtime.sendMessage(m), { type: 'upsertLimit', id: null, name: 'Adultos', dailySeconds: 0, allowExtra: false, extraUses: 3, extraMinutes: 20, targets: [{ kind: 'special', value: 'cat_adult' }] });
   assert.ok(ra.ok, JSON.stringify(ra));
   const adult = await browser.newPage();
   await adult.goto(`http://adulto.prueba.test:${PORT}/x`).catch(() => undefined);
   await adult.bringToFront();
   await adult.waitForFunction(() => location.pathname === '/blocked.html', { timeout: 8000 });
   await adult.waitForFunction(() => document.querySelector('#title').textContent.includes('Adultos: bloqueado'));
-  await adult.waitForFunction(() => document.querySelector('button.extra')?.textContent.includes('+10'));
-  assert.ok((await adult.$eval('#extra', (e) => e.textContent)).includes('Te quedan 3 de 3'));
+  await adult.waitForFunction(() => document.querySelector('button.extra')?.textContent.includes('+20'));
+  assert.ok((await adult.$eval('#extra', (e) => e.textContent)).includes('Te quedan 3 de 3 esta semana para este límite'));
   const box10 = await (await adult.$('button.extra')).boundingBox();
   await adult.mouse.move(box10.x + box10.width / 2, box10.y + box10.height / 2);
   await adult.mouse.down(); await sleep(5400); await adult.mouse.up();
@@ -194,7 +195,7 @@ try {
   assert.ok(!JSON.stringify(calls).includes('adulto.prueba.test'), 'se ha enviado el dominio de una web de adultos');
   await adult.close();
   await site.bringToFront();
-  console.log('ok  categoría adultos: bloqueo, +10 semanal y sin enviar el dominio');
+  console.log('ok  categoría adultos: bloqueo, extra semanal de +20 y sin enviar el dominio');
 
   // 4. Volver a entrar: bloqueo inmediato.
   await site.goto(`http://sub.prueba.test:${PORT}/otra`).catch(() => undefined);
