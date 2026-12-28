@@ -20,7 +20,6 @@ data class Limit(
     val remainingSeconds: Int,
     val extraAvailable: Boolean,
     val weeklyExtraAvailable: Boolean,
-    val warn10: Boolean = false,
     val nightBlock: Boolean = false,
     val weeklyExtraMinutes: Int = 10,
     val weeklyExtraUses: Int = 0,
@@ -35,22 +34,6 @@ class State(val json: JSONObject) {
     val day: String = json.optString("day")
     val resetsAt: String = json.optString("resets_at")
 
-    /** Modo foco: hasta cuándo (en milisegundos) y sobre qué límites. Cero si no hay foco. */
-    val focusEndsAt: Long
-    val focusIds: Set<String>
-
-    init {
-        val f = json.optJSONObject("focus")
-        val ids = f?.optJSONArray("limit_ids")
-        focusEndsAt = try {
-            if (f == null) 0L else java.time.OffsetDateTime.parse(f.getString("ends_at")).toInstant().toEpochMilli()
-        } catch (e: Exception) {
-            0L
-        }
-        focusIds = if (ids == null) emptySet() else (0 until ids.length()).map { ids.getString(it) }.toSet()
-    }
-
-    fun inFocus(limit: Limit, now: Long): Boolean = focusEndsAt > now && limit.id in focusIds
     val limits: List<Limit> = run {
         val arr = json.optJSONArray("limits") ?: JSONArray()
         (0 until arr.length()).map { i ->
@@ -63,7 +46,6 @@ class State(val json: JSONObject) {
                 remainingSeconds = o.optInt("remaining_seconds"),
                 extraAvailable = o.optBoolean("extra_available", false),
                 weeklyExtraAvailable = o.optBoolean("weekly_extra_available", false),
-                warn10 = o.optBoolean("warn_10", false),
                 nightBlock = o.optBoolean("night_block", false),
                 weeklyExtraMinutes = o.optInt("weekly_extra_minutes", 10),
                 weeklyExtraUses = o.optInt("weekly_extra_uses", 0),
@@ -117,7 +99,7 @@ fun addPending(pending: MutableMap<String, PendingEntry>, keys: List<Key>, secon
 
 /** Segundos que le quedan hoy a un límite: lo que dice el servidor menos lo local aún sin enviar. */
 fun effectiveRemaining(limit: Limit, state: State, pending: Map<String, PendingEntry>, today: String, now: Long = System.currentTimeMillis()): Int {
-    if (state.inFocus(limit, now) || nightBlockUntil(limit, now) > 0) return 0
+    if (nightBlockUntil(limit, now) > 0) return 0
     var remaining = if (state.day == today) limit.remainingSeconds else limit.dailySeconds
     for (e in pending.values) {
         if (e.day == today && limit.matches(e.keys)) remaining -= e.seconds

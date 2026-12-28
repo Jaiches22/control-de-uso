@@ -15,13 +15,11 @@ const calls = [];
 let limits = [];
 let seq = 0;
 const statsCalls = [];
-let focus = null;
 let extraGrants = 0;
 let weeklyGrants = 0;
 const matches = (t, k) => t.kind === k.kind && (t.value === k.value || (t.kind === 'domain' && k.value.endsWith('.' + t.value)));
 const state = () => ({
   day: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()),
-  focus,
   server_time: new Date().toISOString(), resets_at: new Date(Date.now() + 3600_000).toISOString(),
   limits: limits.map((l) => ({ ...l, remaining_seconds: Math.max(l.daily_seconds - l.used_seconds, 0) })),
 });
@@ -42,10 +40,6 @@ const rpc = {
   grant_extra: ({ p_limit_id }) => {
     const l = limits.find((x) => x.id === p_limit_id);
     l.daily_seconds += 300; l.extra_available = false; extraGrants++;
-    return state();
-  },
-  start_focus: ({ p_limit_ids, p_minutes }) => {
-    focus = { ends_at: new Date(Date.now() + p_minutes * 60000).toISOString(), limit_ids: p_limit_ids };
     return state();
   },
   upsert_limit: ({ p_name, p_daily_seconds, p_allow_extra, p_targets }) => {

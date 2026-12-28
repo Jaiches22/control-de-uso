@@ -219,11 +219,9 @@ class UsageService : AccessibilityService(), Engine.Host {
 
     // ---------------------------------------------------------------- Engine.Host
 
-    override fun block(limit: Limit, shortsOnly: Boolean, focusUntil: Long, nightUntil: Long) {
+    override fun block(limit: Limit, shortsOnly: Boolean, nightUntil: Long) {
         if (nightUntil > 0) {
             showOverlay(limit, "${limit.name}: bloqueado hasta las 8:00", "Bloqueo nocturno: de 23:30 a 8:00, las noches de domingo a jueves.", extra = false)
-        } else if (focusUntil > 0) {
-            showOverlay(limit, "${limit.name} está en modo foco", "Lo bloqueaste tú hasta las ${fmtClock(focusUntil)}.", extra = false)
         } else {
             val title = if (limit.dailySeconds == 0) "${limit.name}: bloqueado" else "Se acabó ${limit.name} por hoy"
             val detail = if (limit.dailySeconds == 0) "Este límite no tiene tiempo diario: está siempre bloqueado."

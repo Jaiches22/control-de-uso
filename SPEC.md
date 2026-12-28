@@ -198,3 +198,4 @@ Cada fase termina con algo instalable y con instrucciones paso a paso.
 | 2026-12-07 | Bloqueo nocturno por límite: de 0:00 a 8:00, las mañanas de lunes a viernes. Quitarlo espera hasta las 8:00 del día siguiente. Sustituye a la mejora pendiente de horarios por franjas, más sencillo. |
 | 2026-12-07 | El bloqueo nocturno empieza a las 23:30 (hora a la que quiere irse a dormir), no a las 0:00. |
 | 2026-12-28 | Extras semanales configurables por límite (N usos de M minutos) en lugar del +10 fijo de 3×10 compartido. El +5 diario se mantiene. |
+| 2026-12-28 | Limpieza: la 0.9.1 deja de usar el modo foco, las sugerencias, la casilla del aviso y las columnas del +10 fijo. La migración 0010_limpieza.sql las borra de la base de datos y se aplica cuando todos los dispositivos tengan la 0.9.1. |

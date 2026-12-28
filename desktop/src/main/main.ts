@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fmtClock, fmtDuration, inFocus, nightBlockUntil, normalizeDevice, type Limit, type State } from '../../../shared/core.ts';
+import { fmtDuration, nightBlockUntil, normalizeDevice, type Limit, type State } from '../../../shared/core.ts';
 import { Engine } from './engine.ts';
 import { createPlatform, platformError, type Foreground } from './platform.ts';
 import { authStorage, loadData, saveData } from './store.ts';
@@ -102,12 +102,11 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
     const dip = process.platform === 'win32' ? screen.screenToDipRect(null, fg.rect) : fg.rect;
     display = screen.getDisplayMatching(dip);
   }
-  const focused = !!state && inFocus(limit, state);
   const night = nightBlockUntil(limit) > 0;
-  const weekly = !night && !focused && !limit.extra_available && !!limit.weekly_extra_available
+  const weekly = !night && !limit.extra_available && !!limit.weekly_extra_available
     ? { minutes: limit.weekly_extra_minutes ?? 10, left: limit.weekly_extras_left ?? 0, total: limit.weekly_extra_uses ?? 0 }
     : null;
-  const key = `${limit.id}|${display.id}|${fg?.exe}|${focused}|${night}|${!!limit.extra_available}|${weekly?.left ?? '-'}`;
+  const key = `${limit.id}|${display.id}|${fg?.exe}|${night}|${!!limit.extra_available}|${weekly?.left ?? '-'}`;
   if (key === overlayKey) return;
   overlayKey = key;
   const win = ensureOverlay();
@@ -115,12 +114,6 @@ function setBlock(limit: Limit | null, state: State | null, fg: Foreground | nul
     ? {
       id: limit.id, title: `${limit.name}: bloqueado hasta las 8:00`,
       detail: 'Bloqueo nocturno: de 23:30 a 8:00, las noches de domingo a jueves.',
-      resetsAt: null, extra: false,
-    }
-    : focused
-    ? {
-      id: limit.id, title: `${limit.name} está en modo foco`,
-      detail: `Lo bloqueaste tú hasta las ${fmtClock(state!.focus!.ends_at)}.`,
       resetsAt: null, extra: false,
     }
     : {
@@ -144,8 +137,6 @@ const ERRORS: Record<string, string> = {
   invalid_extra_uses: 'Los usos a la semana tienen que estar entre 0 y 7.',
   invalid_extra_minutes: 'Los minutos de cada uso tienen que estar entre 1 y 120.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
-  focus_without_limits: 'Marca al menos un límite para el modo foco.',
-  invalid_minutes: 'El foco dura entre 1 y 720 minutos.',
   limit_not_found: 'Ese límite ya no existe.',
   invalid_daily_seconds: 'Los minutos tienen que estar entre 0 y 1440.',
   'Invalid login credentials': 'Email o contraseña incorrectos.',
@@ -214,16 +205,13 @@ function registerIpc(sb: SupabaseClient): void {
           p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds, p_allow_extra: msg.allowExtra, p_targets: msg.targets,
           p_extra_uses: msg.extraUses ?? null,
           p_extra_minutes: msg.extraMinutes ?? null,
-          p_warn_10: msg.warn10 ?? null,
           p_night_block: msg.nightBlock ?? null,
         });
         return status(sb);
       case 'deleteLimit': await engine.call('delete_limit', { p_id: msg.id }); return status(sb);
       case 'cancelPending': await engine.call('cancel_pending', { p_id: msg.id }); return status(sb);
-      case 'snoozeSuggestion': await engine.call('snooze_suggestion', { p_id: msg.id }); return status(sb);
       case 'grantExtra': await engine.call('grant_extra', { p_limit_id: msg.id, p_device: engine.device ?? '?' }); return status(sb);
       case 'grantWeeklyExtra': await engine.call('grant_weekly_extra', { p_limit_id: msg.id, p_device: engine.device ?? '?' }); return status(sb);
-      case 'startFocus': await engine.call('start_focus', { p_limit_ids: msg.ids, p_minutes: msg.minutes }); return status(sb);
       case 'exportCsv': {
         const { data, error } = await sb.rpc('export_usage_csv');
         if (error) throw new Error(error.message);

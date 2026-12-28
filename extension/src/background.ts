@@ -109,7 +109,7 @@ function onRemoteChange(): void {
 async function ensureRealtime(): Promise<void> {
   if (channel || !(await hasSession())) return;
   channel = sb.channel('cambios');
-  for (const table of ['limit_usage', 'limits', 'limit_targets', 'extra_grants', 'focus_sessions']) {
+  for (const table of ['limit_usage', 'limits', 'limit_targets', 'extra_grants', 'weekly_extras']) {
     channel.on('postgres_changes' as never, { event: '*', schema: 'public', table } as never, onRemoteChange);
   }
   channel.subscribe();
@@ -369,8 +369,6 @@ const ERRORS: Record<string, string> = {
   invalid_extra_uses: 'Los usos a la semana tienen que estar entre 0 y 7.',
   invalid_extra_minutes: 'Los minutos de cada uso tienen que estar entre 1 y 120.',
   extra_not_allowed: 'Este límite no permite el +5 ahora mismo.',
-  focus_without_limits: 'Marca al menos un límite para el modo foco.',
-  invalid_minutes: 'El foco dura entre 1 y 720 minutos.',
   limit_not_found: 'Ese límite ya no existe.',
   invalid_daily_seconds: 'Los minutos tienen que estar entre 0 y 1440.',
   'Invalid login credentials': 'Email o contraseña incorrectos.',
@@ -407,13 +405,11 @@ type Msg =
   | { type: 'status' }
   | { type: 'refresh' }
   | { type: 'login'; email: string; password: string; device: string }
-  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; extraUses?: number; extraMinutes?: number; warn10?: boolean; nightBlock?: boolean; targets: Key[] }
+  | { type: 'upsertLimit'; id: string | null; name: string; dailySeconds: number; allowExtra: boolean; extraUses?: number; extraMinutes?: number; nightBlock?: boolean; targets: Key[] }
   | { type: 'deleteLimit'; id: string }
   | { type: 'cancelPending'; id: string }
-  | { type: 'snoozeSuggestion'; id: string }
   | { type: 'grantExtra'; id: string }
-  | { type: 'grantWeeklyExtra'; id: string }
-  | { type: 'startFocus'; ids: string[]; minutes: number };
+  | { type: 'grantWeeklyExtra'; id: string };
 
 async function handle(msg: Msg) {
   switch (msg.type) {
@@ -435,7 +431,7 @@ async function handle(msg: Msg) {
     case 'upsertLimit':
       await saveState(await rpc('upsert_limit', {
         p_id: msg.id, p_name: msg.name, p_daily_seconds: msg.dailySeconds,
-        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_extra_uses: msg.extraUses ?? null, p_extra_minutes: msg.extraMinutes ?? null, p_warn_10: msg.warn10 ?? null, p_night_block: msg.nightBlock ?? null,
+        p_allow_extra: msg.allowExtra, p_targets: msg.targets, p_extra_uses: msg.extraUses ?? null, p_extra_minutes: msg.extraMinutes ?? null, p_night_block: msg.nightBlock ?? null,
       }));
       return status();
     case 'deleteLimit':
@@ -443,9 +439,6 @@ async function handle(msg: Msg) {
       return status();
     case 'cancelPending':
       await saveState(await rpc('cancel_pending', { p_id: msg.id }));
-      return status();
-    case 'snoozeSuggestion':
-      await saveState(await rpc('snooze_suggestion', { p_id: msg.id }));
       return status();
     case 'grantExtra': {
       const { [K.device]: device } = await chrome.storage.local.get(K.device);
@@ -457,9 +450,6 @@ async function handle(msg: Msg) {
       await saveState(await rpc('grant_weekly_extra', { p_limit_id: msg.id, p_device: device ?? '?' }));
       return status();
     }
-    case 'startFocus':
-      await saveState(await rpc('start_focus', { p_limit_ids: msg.ids, p_minutes: msg.minutes }));
-      return status();
   }
 }
 

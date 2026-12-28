@@ -39,8 +39,6 @@ class MainActivity : Activity() {
         "invalid_extra_uses" to "Los usos a la semana tienen que estar entre 0 y 7.",
         "invalid_extra_minutes" to "Los minutos de cada uso tienen que estar entre 1 y 120.",
         "extra_not_allowed" to "Este límite no permite el +5 ahora mismo.",
-        "focus_without_limits" to "Marca al menos un límite para el modo foco.",
-        "invalid_minutes" to "El foco dura entre 1 y 720 minutos.",
     )
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -148,15 +146,12 @@ class MainActivity : Activity() {
                 .put("p_allow_extra", msg.optBoolean("allowExtra"))
                 .put("p_extra_uses", if (msg.has("extraUses")) msg.optInt("extraUses") else JSONObject.NULL)
                 .put("p_extra_minutes", if (msg.has("extraMinutes")) msg.optInt("extraMinutes") else JSONObject.NULL)
-                .put("p_warn_10", if (msg.has("warn10")) msg.optBoolean("warn10") else JSONObject.NULL)
                 .put("p_night_block", if (msg.has("nightBlock")) msg.optBoolean("nightBlock") else JSONObject.NULL)
                 .put("p_targets", msg.getJSONArray("targets")))
             "deleteLimit" -> config(id, "delete_limit", JSONObject().put("p_id", msg.getString("id")))
             "cancelPending" -> config(id, "cancel_pending", JSONObject().put("p_id", msg.getString("id")))
-            "snoozeSuggestion" -> config(id, "snooze_suggestion", JSONObject().put("p_id", msg.getString("id")))
             "grantWeeklyExtra" -> config(id, "grant_weekly_extra", JSONObject().put("p_limit_id", msg.getString("id")).put("p_device", Engine.device ?: "?"))
             "grantExtra" -> config(id, "grant_extra", JSONObject().put("p_limit_id", msg.getString("id")).put("p_device", Engine.device ?: "?"))
-            "startFocus" -> config(id, "start_focus", JSONObject().put("p_limit_ids", msg.getJSONArray("ids")).put("p_minutes", msg.getInt("minutes")))
             "exportCsv" -> Engine.background({ JSONObject("{\"v\":" + Engine.api.rpc("export_usage_csv", JSONObject()) + "}").getString("v") }) { r ->
                 r.onSuccess { csv ->
                     // Android abre su selector de "guardar como"; el resultado llega en onActivityResult.

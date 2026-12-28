@@ -1,5 +1,5 @@
 // Panel de la app (Windows y Android). Cada plataforma pone su HTML y un objeto global `cdu` para hablar con su motor.
-import { fmtClock, fmtDuration, inFocus, madridDay, type Key, type State } from './core.ts';
+import { fmtDuration, madridDay, type Key, type State } from './core.ts';
 import { describeTarget, el, initLimitsUI, initPasswordToggle, type AppChoice } from './limits-ui.ts';
 
 interface Status {
@@ -71,7 +71,7 @@ function renderStatus(st: Status): void {
     box.append(el('div', { className: 'card' }, [
       el('div', { className: 'row' }, [
         el('strong', { textContent: l.name }),
-        el('span', { textContent: st.state && inFocus(l, st.state) ? `En foco hasta las ${fmtClock(st.state.focus!.ends_at)}` : left <= 0 ? 'Agotado' : `Quedan ${fmtDuration(left)}` }),
+        el('span', { textContent: left <= 0 ? 'Agotado' : `Quedan ${fmtDuration(left)}` }),
       ]),
       bar,
       el('div', { className: 'muted', textContent: `Límite: ${fmtDuration(l.daily_seconds)} al día` }),

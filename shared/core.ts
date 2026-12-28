@@ -16,13 +16,10 @@ export interface Limit {
   /** El +5 se puede pedir ahora mismo (permitido en este límite y aún no gastado hoy). */
   extra_available?: boolean;
   /** +10 minutos, 3 veces por semana en total (pensado para las categorías). */
-  allow_weekly_extra?: boolean;
   /** Bloqueo nocturno: de 23:30 a 8:00 (hora de Madrid), las noches de domingo a jueves. */
   night_block?: boolean;
   /** Avisar también cuando queden 10 minutos. */
-  warn_10?: boolean;
   weekly_extra_available?: boolean;
-  weekly_extra_from?: string | null;
   /** Extras semanales del límite: N usos a la semana de M minutos (0 usos = sin extras). */
   weekly_extra_uses?: number;
   weekly_extra_minutes?: number;
@@ -30,15 +27,12 @@ export interface Limit {
   pending_weekly_extra_minutes?: number | null;
   weekly_extras_left?: number;
   extra_from?: string | null;
-  /** Propuesta de límite más bajo, si la media de 2 semanas queda claramente por debajo. */
-  suggested_daily_seconds?: number | null;
   pending_daily_seconds: number | null;
   pending_delete: boolean;
   pending_effective: string | null;
   targets: Target[];
 }
-export interface Focus { ends_at: string; limit_ids: string[] }
-export interface State { day: string; server_time: string; resets_at: string; limits: Limit[]; focus?: Focus | null; extra_used_today?: boolean; weekly_extras_left?: number }
+export interface State { day: string; server_time: string; resets_at: string; limits: Limit[]; extra_used_today?: boolean; weekly_extras_left?: number }
 export interface PendingEntry { kind: Kind; value: string; seconds: number; day: string; also?: Key[] }
 export type Pending = Record<string, PendingEntry>;
 
@@ -106,18 +100,12 @@ export function addPending(pending: Pending, keys: Key[], seconds: number, day: 
   else pending[id] = { kind: main.kind, value: main.value, seconds, day, ...(also.length ? { also } : {}) };
 }
 
-/** ¿Está este límite bloqueado ahora mismo por el modo foco? */
-export function inFocus(limit: Limit, state: State, now: number = Date.now()): boolean {
-  const f = state.focus;
-  return !!f && f.limit_ids.includes(limit.id) && new Date(f.ends_at).getTime() > now;
-}
-
 /**
  * Segundos que le quedan hoy a un límite: lo que dice el servidor menos lo local aún sin enviar.
- * Con el modo foco activo sobre él, cero.
+ * Durante el bloqueo nocturno, cero.
  */
 export function effectiveRemaining(limit: Limit, state: State, pending: Pending, today: string, now: number = Date.now()): number {
-  if (inFocus(limit, state, now) || nightBlockUntil(limit, now) > 0) return 0;
+  if (nightBlockUntil(limit, now) > 0) return 0;
   let remaining = state.day === today ? limit.remaining_seconds : limit.daily_seconds;
   for (const e of Object.values(pending)) {
     if (e.day !== today) continue;

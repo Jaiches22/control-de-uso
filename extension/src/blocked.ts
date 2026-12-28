@@ -1,4 +1,4 @@
-import { fmtClock, fmtDuration, inFocus, nightBlockUntil } from '../../shared/core.ts';
+import { fmtClock, fmtDuration, nightBlockUntil } from '../../shared/core.ts';
 import { mountExtraButton, weeklyTexts } from '../../shared/extra-button.ts';
 import { $, send } from './lib/ui.ts';
 
@@ -37,14 +37,7 @@ async function update(type: 'status' | 'refresh'): Promise<void> {
     extraShown = false;
     return;
   }
-  if (inFocus(limit, st.state!)) {
-    $('title').textContent = `${limit.name} está en modo foco`;
-    $('detail').textContent = `Lo bloqueaste tú hasta las ${fmtClock(st.state!.focus!.ends_at)}.`;
-    $('reset').textContent = '';
-    extra.replaceChildren();
-    extraShown = false;
-    return;
-  }
+
   if (limit.daily_seconds === 0) {
     $('title').textContent = `${limit.name}: bloqueado`;
     $('detail').textContent = 'Este límite no tiene tiempo diario: está siempre bloqueado.';
